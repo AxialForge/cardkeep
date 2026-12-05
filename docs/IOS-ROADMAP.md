@@ -8,11 +8,11 @@ Branch: `ios-port`.
 | Area | State |
 | --- | --- |
 | Device build (arm64, unsigned) | **Builds** (`flutter build ios --release --no-codesign`, 107 MB) |
-| Simulator build | Builds, but **cannot run**: see S0 below |
+| Simulator build | **Builds and runs** (arm64) since ML Kit left the iOS build |
 | Signing / install on the iPhone | Not done (needs an Apple Developer team) |
 | Permission texts (camera, photos, Face ID, local network, NFC) | **Added** in `ios/Runner/Info.plist` |
 | Native channel `cardkeep/incoming` | Android only. iOS has no handler, so calls fail |
-| Scanning (ML Kit + OpenCV) | Compiles for iOS; untested on a device |
+| Text and QR reading | **Apple Vision** on iPhone (`packages/cardkeep_apple_vision`), ML Kit on Android only. No Google code in the iOS app (37 MB). Checked on a rendered test card on the Mac; not yet on real cards |
 | NFC tap cards | `PlatformInfo.canTap` is Android only; no entitlement |
 | Reminders | `PlatformInfo.hasReminders` is Android only |
 | App lock (local_auth) | Should work once Face ID text is in (done); untested |
@@ -27,6 +27,12 @@ Branch: `ios-port`.
    (supported range is 15.0+). Ninja skips the Xcode try-compile. Needs `brew install cmake ninja` on the Mac.
    If a build ever says "generator Ninja does not match Xcode", delete `.dart_tool/hooks_runner/shared/dartcv4/build`.
 3. Permission strings added to `Info.plist`.
+4. `permission_handler` permissions switched on in the `Podfile` (`PERMISSION_CAMERA`, `PERMISSION_NOTIFICATIONS`):
+   without them iOS never shows the prompt and the app is told "denied".
+5. **ML Kit replaced by Apple Vision on iPhone** (I1). ML Kit's GoogleDataTransport sent usage logs to Google and
+   made iOS ask for cellular data at launch. ML Kit stays on Android through Android-only copies in
+   `packages/third_party` (see its README), wired with `dependency_overrides`.
+6. OpenCV also builds with Ninja for macOS, so `flutter test` runs on the Mac.
 
 ## Roadmap
 
@@ -37,7 +43,7 @@ Branch: `ios-port`.
 | S0.1 | Apple Developer account (free works for 7-day installs; $99/yr for TestFlight) | Your decision |
 | S0.2 | Set `DEVELOPMENT_TEAM` in Xcode → Runner → Signing, plug in the iPhone 18 Pro Max, Developer Mode on (Settings → Privacy & Security) | |
 | S0.3 | `flutter run -d <iphone>` and do a first-launch smoke test | |
-| S0.4 | Simulator: Google ML Kit has **no arm64 simulator slice**, so the pods force `EXCLUDED_ARCHS=arm64` and the app is x86_64. iOS 27 simulators no longer run x86_64 apps ("Needs to Be Updated"). Options: (a) test on the phone only, (b) a `simulator` build flavour that swaps ML Kit for Apple Vision (see I1), which also fixes this | Recommend (b) once I1 exists |
+| S0.4 | ~~Simulator~~ **Done by I1.** Was: Google ML Kit has **no arm64 simulator slice**, so the pods force `EXCLUDED_ARCHS=arm64` and the app is x86_64. iOS 27 simulators no longer run x86_64 apps ("Needs to Be Updated"). Options: (a) test on the phone only, (b) a `simulator` build flavour that swaps ML Kit for Apple Vision (see I1), which also fixes this | Recommend (b) once I1 exists |
 
 ### S1 Native glue (`cardkeep/incoming` channel) for iOS
 
@@ -110,7 +116,7 @@ Ordered by value for a card app.
 
 | # | Feature | Why | Effort |
 | --- | --- | --- | --- |
-| I1 | **Apple Vision text recognition** (`VNRecognizeTextRequest`) instead of or alongside ML Kit | On-device, very accurate, no Google pods, ~40 MB smaller app, **fixes the simulator**. Also `VNDetectRectanglesRequest` can find the card edges natively | M |
+| I1 | **Done.** **Apple Vision text recognition** (`VNRecognizeTextRequest`) instead of or alongside ML Kit | On-device, very accurate, no Google pods, ~40 MB smaller app, **fixes the simulator**. Also `VNDetectRectanglesRequest` can find the card edges natively | M |
 | I2 | **VisionKit document camera** (`VNDocumentCameraViewController`) | Apple's own scan sheet with auto edge detection, perspective fix and multi-page: a free "Batch" mode | S |
 | I3 | **Live Text / DataScanner** (`DataScannerViewController`, iOS 16+) | Point the camera, tap a phone number or email to pick it up live | M |
 | I4 | **Save to iPhone Contacts** (`CNContactViewController`) | One tap "Add to Contacts" with the native sheet; still opt-in, never reads the address book | S |

@@ -17,7 +17,9 @@ import '../core/links/link_launcher.dart';
 import '../core/settings/settings_repository.dart';
 import '../parser/ocr.dart';
 import '../parser/ocr_adapter_mlkit.dart';
+import '../parser/ocr_adapter_vision.dart';
 import '../scan/qr_reader_mlkit.dart';
+import '../scan/qr_reader_vision.dart';
 import '../scan/scan_pipeline.dart';
 import 'theme.dart';
 
@@ -102,17 +104,21 @@ final imageStoreProvider = FutureProvider<ImageStore>((ref) async {
   return ImageStore(Directory(p.join(docs.path, 'cards')));
 });
 
-/// On-device OCR where ML Kit exists (Android, iOS); null on desktop and in tests.
+/// On-device OCR: Apple Vision on iPhone, ML Kit on Android; null on desktop and in tests.
 final ocrAdapterProvider = Provider<OcrAdapter?>((ref) {
-  if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return null;
+  if (kIsWeb) return null;
+  if (Platform.isIOS) return VisionOcrAdapter();
+  if (!Platform.isAndroid) return null;
   final a = MlKitOcrAdapter();
   ref.onDispose(a.close);
   return a;
 });
 
-/// On-device QR reading where ML Kit exists; null on desktop and in tests.
+/// On-device QR reading: Apple Vision on iPhone, ML Kit on Android; null on desktop and in tests.
 final qrReaderProvider = Provider<QrReader?>((ref) {
-  if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return null;
+  if (kIsWeb) return null;
+  if (Platform.isIOS) return VisionQrReader();
+  if (!Platform.isAndroid) return null;
   final r = MlKitQrReader();
   ref.onDispose(r.close);
   return r;

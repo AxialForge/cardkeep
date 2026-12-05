@@ -11,6 +11,8 @@ environment:
 dependencies:
   axial_app_kit:
     path: packages/axial_app_kit
+  cardkeep_apple_vision:
+    path: packages/cardkeep_apple_vision
   flutter:
     sdk: flutter
   drift: ^2.35.2
@@ -84,3 +86,14 @@ hooks:
     dartcv4:
       ios:
         generator: Ninja
+      macos:
+        generator: Ninja
+
+# ML Kit without its iOS side: the iPhone reads with Apple Vision (packages/third_party/README.md).
+dependency_overrides:
+  google_mlkit_commons:
+    path: packages/third_party/google_mlkit_commons
+  google_mlkit_text_recognition:
+    path: packages/third_party/google_mlkit_text_recognition
+  google_mlkit_barcode_scanning:
+    path: packages/third_party/google_mlkit_barcode_scanning
