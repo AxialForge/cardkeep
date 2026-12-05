@@ -2,6 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>CardKeep uses the camera to photograph business cards. Photos stay on this iPhone.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CardKeep can import card photos you pick from your library.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CardKeep can use Face ID to unlock the app lock.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>CardKeep syncs with your own PC over your Wi-Fi. Nothing goes to the internet.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>CardKeep reads NFC business cards you tap.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

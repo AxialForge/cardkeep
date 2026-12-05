@@ -78,3 +78,9 @@ flutter:
     - family: HankenGrotesk
       fonts:
         - asset: assets/fonts/HankenGrotesk.ttf
+
+hooks:
+  user_defines:
+    dartcv4:
+      ios:
+        generator: Ninja
