@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CardKeep releases and versions</title>
+<meta name="description" content="Every version of CardKeep, what changed, and which file to download.">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="assets/site.css?v=0.8.0">
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="./"><img src="images/icon.png" alt="">CardKeep</a>
+    <nav aria-label="Site">
+      <a href="./#features">Features</a>
+      <a href="./#how" class="opt">Privacy</a>
+      <a href="./#screens" class="opt">Screenshots</a>
+      <a href="./#install">Install</a>
+      <a href="releases.html" aria-current="page">Releases</a>
+      <a href="https://github.com/AxialForge/cardkeep">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in">
+    <span class="tag">Releases</span>
+    <h1>Versions of CardKeep</h1>
+    <p class="lede">What changed in each version, and which file to download.</p>
+    <div class="cta">
+      <a class="btn pri" href="https://github.com/AxialForge/cardkeep/releases/latest">Download the latest (0.8.0)</a>
+      <a class="btn line" href="https://github.com/AxialForge/cardkeep/releases">All files on GitHub</a>
+    </div>
+
+    <article class="rel" id="v0.8.0">
+      <header>
+        <h2>CardKeep 0.8.0</h2>
+        <span class="pill">Latest</span>
+        <span class="mute small">26 October 2026</span>
+      </header>
+      <p>CardKeep on Windows, and sync between your phone and your PC over your own Wi-Fi. No cloud, no account.</p>
+<h3>Added</h3>
+<p>CardKeep for Windows and sync with your phone (0.8).</p>
+<p><strong>Windows app</strong></p>
+<ul>
+<li><strong>Sync with phone</strong>: on the phone open <strong>Sync to desktop</strong> and tap <strong>Copy code text</strong>; paste it on the PC and press <strong>Pair</strong>. The PC pairs, syncs at once, then again every 5, 10 or 30 minutes while it is open (or only when you press <strong>Sync now</strong>). The PC only ever calls the phone, so Windows Firewall asks nothing and nothing has to be opened.</li>
+<li><strong>Scan with webcam</strong>: next to <strong>Paste</strong> there is a <strong>Scan with webcam</strong> button. It opens the PC's camera with a frame to aim at, reads the pairing QR on the phone's Sync to desktop screen and pairs by itself, then turns the camera off. If there is no camera, Windows camera privacy is on, another app holds the camera, the QR is not a CardKeep code or the code has expired, it says so, says what to do, and offers <strong>Paste instead</strong>.</li>
+<li><strong>Wide window</strong>: from 900 px wide the list sits on the left and the chosen contact on the right; narrower, it is the phone layout.</li>
+<li><strong>Keyboard</strong>: Ctrl+F searches, Ctrl+N adds a contact, Ctrl+S saves the one being edited, Esc goes back. Right-click a contact for Open, Edit, Select and Delete.</li>
+<li><strong>Drag and drop</strong>: drop .vcf files, a .csv, or card photos on the window. Photos go to the Review queue; <strong>Import card images from a folder</strong> does the same for a whole folder. Reading the card text is phone-only, so the details are typed in by hand.</li>
+<li>The window remembers its size, position and whether it was maximised, and comes back on screen if its monitor has gone.</li>
+<li>Scan, NFC, reminders and the phone app lock are not shown on the PC.</li>
+<li>Releases carry <code>CardKeep-&lt;version&gt;-windows-x64.zip</code> with <code>SHA256SUMS-windows.txt</code>: unzip into a folder of its own and run <code>CardKeep.exe</code>. It is not code signed, so Windows SmartScreen may ask you to choose <strong>More info</strong>, <strong>Run anyway</strong>. The zip includes a short <code>README-WINDOWS.txt</code>.</li>
+<li><strong>Updates on the PC</strong>: Settings, Updates, <strong>Check for updates</strong>. CardKeep reads GitHub's releases, downloads the Windows zip, checks it against the release's checksum file (and GitHub's own digest), unpacks it beside the program folder, closes, swaps the folders with a small PowerShell helper (<code>update.ps1</code>, in the zip) and opens again on the new version. The old folder is kept until the new version has run for 30 seconds; if the new version stops with an error within 20 seconds, the old one is put back and CardKeep tells you. Nothing is checked in the background unless you switch on <strong>Check when CardKeep opens</strong> (off by default). Contacts are in Documents and are never touched. A copy loose on the Desktop or in Downloads, or in a folder it cannot change, says so instead of updating.</li>
+<li><strong>Webcam focus</strong>: the camera now asks for 720p and auto focus where the driver allows it, shows <strong>Looks blurry</strong> with advice when several pictures in a row are soft, and the Scan with webcam text gives the distance (40 to 60 cm). Tap the pairing code on the phone to open it full screen at full brightness for the camera.</li>
+<li>Test builds: Actions, Release, <strong>Run workflow</strong> (with <strong>Build only the Windows zip</strong> ticked) makes the Windows zip from any branch as a downloadable artifact, without a tag or a release.</li>
+</ul>
+<p><strong>Phone side</strong></p>
+<ul>
+<li><strong>Sync to desktop</strong> (drawer): the phone becomes a private server on your Wi-Fi for as long as that screen is open. It shows a QR code your PC scans once to pair; the code works for 2 minutes and once. The screen lists the paired PC with when it last synced, <strong>Unpair</strong> and <strong>Pair a different PC</strong>, and says so plainly when you are not on Wi-Fi.</li>
+<li><strong>Changed on both devices</strong>: when the same field was edited on the phone and the PC at about the same time, you pick a side per field (<strong>Keep this</strong> / <strong>Use this</strong>) or one side for all. Nothing is lost until you choose. The drawer entry shows how many are waiting.</li>
+<li>Sync is encrypted in transit with a certificate made on your phone; the PC checks it against the fingerprint in the QR, so nobody else on the network can pose as your phone. Only addresses on your own network are accepted. Your library on the phone is not encrypted.</li>
+<li>Card images travel only if the other device lacks them, in pieces that resume if the connection drops.</li>
+<li><strong>Delete everything</strong> also unpairs the PC and erases the sync certificate. A PC paired earlier starts again from scratch.</li>
+<li>Help and About explain what sync sends, where, and how to fix a connection that will not start.</li>
+</ul>
+<p><strong>Safety</strong></p>
+<ul>
+<li><strong>A copy from before each update.</strong> Before CardKeep lets SQLite upgrade your library to a new version, it keeps a byte-for-byte copy of it. <strong>Copy from before the last update</strong> (Export and backup) shows its date and size: <strong>Go back to it</strong> swaps it back in on the next start (your card photos stay where they are, and what you have now is kept as the fallback copy); <strong>Remove</strong> deletes it. The newest two are kept, and each goes after 14 days. Delete everything removes them too.</li>
+<li>If the library cannot be opened after an update, CardKeep now says so on a plain screen, with a button to go back to that copy, instead of opening looking empty. Nothing is deleted either way.</li>
+</ul>
+<h3>Changed</h3>
+<p><strong>Scanner: steadier outline, bright rooms, card held in a hand</strong> (One card, Batch and Pile)</p>
+<ul>
+<li><strong>The outline no longer jumps or drops out.</strong> Each corner moves a third of the way to the new detection, a missed frame keeps the last outline on screen for about 0.6 s (fading), and a sudden big jump is only believed when the next frame agrees. Hand shake no longer restarts the auto-capture timer; it is judged on the calm outline.</li>
+<li><strong>A card held with a finger or thumb is found.</strong> Skin-coloured areas are left out of the edge search, straight lines are fitted to the edges that show, and the hidden corner or side is completed from them. Up to about a third of the outline may be behind the finger. The photo is cropped to the completed outline.</li>
+<li><strong>Glossy cards under bright or RGB lights.</strong> "Tilt the card a little" now only appears when more than a third of the card is washed out, and it no longer blocks the shot: the scanner takes it after about 0.9 s anyway. Small reflections are ignored. When the card does shine, three photos are taken 0.15 s apart and the sharpest, least shiny one is read, the camera lowers its exposure while the card is blown out, and local contrast is lifted before the edges are searched.</li>
+<li>Live detection now runs in its own background worker instead of starting a new one for every frame.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><strong>Sync no longer raises conflicts about the order of the built-in place categories</strong> (Store, Restaurant, Vendor, Service, Other). That order stays on each device; categories you added still sync their order. Conflicts of this kind raised by earlier builds close themselves at the next sync.</li>
+</ul>
+<h3>Under the hood</h3>
+<ul>
+<li>The first piece of phone-to-PC sync (0.8 step 1), now used by the above.</li>
+<li>A sync engine that works out what changed since the last sync, sends it as a change set, and merges what comes back field by field: edits to different fields both stay, the same field edited at nearly the same time is kept as a conflict for you to settle, a deletion and a later edit are decided by which came last, and a phone with a wrong clock is corrected. Same-named companies, tags and place categories made on two phones become one.</li>
+<li>Every table that will sync now tracks when each row last changed, and the database stamps it even if a part of the app forgets. The database moved to version 6; your data is untouched.</li>
+<li>Place categories you delete are now marked as deleted instead of removed, so the deletion can reach the other device.</li>
+<li>Card images will travel only when missing, in pieces that can resume after a dropped connection.</li>
+<li>When you purge a deleted contact, anyone who was already blank on this phone but still has phone numbers or roles left over is cleaned up too.</li>
+</ul>
+      <h3>Files</h3>
+<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/CardKeep-0.8.0-arm64-v8a.apk">CardKeep-0.8.0-arm64-v8a.apk</a></td><td>Android app for most modern phones (64-bit ARM).</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/CardKeep-0.8.0-armeabi-v7a.apk">CardKeep-0.8.0-armeabi-v7a.apk</a></td><td>Android app for older 32-bit phones.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/CardKeep-0.8.0-mapping.txt">CardKeep-0.8.0-mapping.txt</a></td><td>Debug files for crash reports. You don't need these.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/CardKeep-0.8.0-symbols.zip">CardKeep-0.8.0-symbols.zip</a></td><td>Zip archive.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/CardKeep-0.8.0-windows-x64.zip">CardKeep-0.8.0-windows-x64.zip</a></td><td>Windows build as a zip.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/CardKeep-0.8.0-x86_64.apk">CardKeep-0.8.0-x86_64.apk</a></td><td>Android app for x86_64 devices and emulators.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/SHA256SUMS-windows.txt">SHA256SUMS-windows.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.8.0/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+</tbody></table></div>
+    </article>
+
+    <article class="rel" id="v0.7.5">
+      <header>
+        <h2>CardKeep 0.7.5</h2>
+        
+        <span class="mute small">25 October 2026</span>
+      </header>
+      <p>Includes everything planned for 0.7.4 (Lock-down). The 0.7.4 build never published because GitHub could not reach the shared kit on the developer's PC, so this version is its first release.</p>
+<h3>Added</h3>
+<ul>
+<li><strong>App lock</strong> (Settings, Privacy; off by default). CardKeep asks for your fingerprint, face or phone passcode when it opens, and again after it has been in the background for Right away, 1, 5 or 15 minutes. Your phone does the check, so there is no CardKeep password to forget. It only turns on after your phone has checked it is you once, and a phone with no screen lock keeps it off. While locked, CardKeep shows only its logo; the app switcher preview is blank and screenshots are blocked. A reminder tap opens the contact, then locks. It is also offered on the last set-up page of the tour.</li>
+<li><strong>Delete everything</strong> (Settings, Data): wipes every contact, card photo, tag, event and backup kept on the phone. You type DELETE to confirm; it offers to save a backup first and can reset your settings too. <strong>Delete forever now</strong> in a contact's menu wipes that one contact and its card photos at once.</li>
+<li><strong>About</strong> (Settings): version and build, what leaves the phone and what never does, a changelog viewer, open-source licences, privacy policy, repository and report-an-issue links, and a button that copies the version details.</li>
+<li><strong>Settings are grouped</strong> with a jump list (Appearance, Contacts, Reminders, Privacy, Backups, Data, Updates, Help, About), and gain the time follow-up reminders arrive (default 8:00), how long deleted contacts are kept (7, 14 or 30 days), a backup schedule (Off, Weekly or Daily), <strong>Back up now</strong> on the phone with the time of the last one, and export defaults (include notes, include card photos).</li>
+<li><strong>Every empty list has one clear action</strong>: Contacts (Clear search and filters, or Add a place when the Places filter is empty), Review queue, Follow-ups, Tags, Events, Duplicates (Check again), Career moves, and Tap cards on a phone without NFC (Scan with the camera).</li>
+<li><strong>Import problems name the row</strong>: a spreadsheet row that holds something but no name, company, email or phone, or a contact that could not be saved, is listed as "Row 7: reason" under Not imported; the rest of the file still imports.</li>
+<li><strong>Out of storage</strong> is recognised when saving a capture, making a backup, exporting or importing, and says so in plain words instead of a generic failure.</li>
+<li>Help articles for App lock and About; the backup, delete and privacy answers describe the new settings.</li>
+<li>A test that fails if an analytics, crash-reporting or advertising package, or an unexpected internet address, is ever added.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Green Done, accent Reading and amber missed overlays in Sweep now sit exactly on the latest detection instead of being pushed ahead of a card that is being moved; only the plain outline of a card still waiting glides.</li>
+<li>The weekly-backup switch is now a Back up automatically choice (Off, Weekly, Daily); an earlier weekly setting carries over.</li>
+<li>Android: the main activity is a FlutterFragmentActivity and the launch themes are AppCompat (the fingerprint prompt needs both).</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>
+<p>The release build no longer depends on a folder on the developer's PC: the shared theme kit is now included in the repository.</p>
+</li>
+<li>
+<p>A card that printed the name and title joined ("Steve Soto Manager of QSE"), separated by a slash, bar or dash, or in odd case ("Steve soto") no longer ends up as a tagline or a note with "No name found" (the Millennium card).</p>
+</li>
+<li>Spreadsheet import numbers rows as they appear in the file, blank lines included, so a problem is reported at its real row.</li>
+<li>About and Settings show the real build number (17) instead of Android's per-phone code (2017).</li>
+<li>The changelog viewer shows link text without the link code, and calls the unreleased section "Coming in the next version".</li>
+</ul>
+      <h3>Files</h3>
+<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.5/CardKeep-0.7.5-arm64-v8a.apk">CardKeep-0.7.5-arm64-v8a.apk</a></td><td>Android app for most modern phones (64-bit ARM).</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.5/CardKeep-0.7.5-armeabi-v7a.apk">CardKeep-0.7.5-armeabi-v7a.apk</a></td><td>Android app for older 32-bit phones.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.5/CardKeep-0.7.5-mapping.txt">CardKeep-0.7.5-mapping.txt</a></td><td>Debug files for crash reports. You don't need these.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.5/CardKeep-0.7.5-symbols.zip">CardKeep-0.7.5-symbols.zip</a></td><td>Zip archive.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.5/CardKeep-0.7.5-x86_64.apk">CardKeep-0.7.5-x86_64.apk</a></td><td>Android app for x86_64 devices and emulators.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.5/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+</tbody></table></div>
+    </article>
+
+    <article class="rel" id="v0.7.3">
+      <header>
+        <h2>CardKeep 0.7.3</h2>
+        
+        <span class="mute small">24 October 2026</span>
+      </header>
+      <h3>Added</h3>
+<ul>
+<li><strong>Four more looks</strong> for the theme pills, from Pagemark, each with a light and a dark version: <strong>Harbor</strong> and Midnight Ink (slate blue), <strong>Rosewater</strong> and Plum Velvet (dusty rose), <strong>Sage</strong> and Sage Night (green), <strong>Lamplight Day</strong> and Lamplight (warm gold). They sit after CardKeep and Navy and brass, which are unchanged, and every theme you saved before still works.</li>
+<li><strong>Guided tour</strong> (S15a): on first launch, a skippable walk-through with a progress bar, a back button that steps back,
+  and swipe pages. Four welcome pages (what CardKeep is, exactly what stays on the phone and what does not, what is
+  kept and who can see it, how the tour works); a card for each permission (Camera, Notifications, NFC and contacts)
+  that explains why, what is never done, what happens if you say no and how to change it before Android asks; set-up
+  choices (look, name order, region, lead ratings, career tracking, Save clear cards automatically with live examples,
+  and the weekly backup); eight short lessons with animated illustrations and a <strong>Try it</strong> button that opens the real
+  screen; and a finale to import, scan, add six clearly labelled demo contacts, or start empty.</li>
+<li><strong>First-visit tips</strong> (coach marks) on Contacts, the scanner, Sweep, the Review queue, Duplicates and Settings: a
+  spotlight and a short note, shown once each. Skipping the tour leaves them off; finishing it turns them on.</li>
+<li><strong>Help &amp; tips</strong> in the menu: searchable lessons and answers (why is my card blurry, what the chips mean, how backups
+  work, moving to a new phone, what leaves the phone, and more), <strong>Replay the tour</strong>, <strong>Reset tips</strong>, <strong>Remove demo
+  data</strong>, <strong>Report an issue</strong> and About. Settings has a Help section with the same.</li>
+<li>Someone updating from an earlier version sees a short <strong>What's new</strong> sheet (Take the tour, Show me tips as I go, Not
+  now) instead of the tour.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Dropdown settings (Phone region, Sort names by, Search engine) no longer break their row at very large text sizes.</li>
+</ul>
+      <h3>Files</h3>
+<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.3/CardKeep-0.7.3-arm64-v8a.apk">CardKeep-0.7.3-arm64-v8a.apk</a></td><td>Android app for most modern phones (64-bit ARM).</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.3/CardKeep-0.7.3-armeabi-v7a.apk">CardKeep-0.7.3-armeabi-v7a.apk</a></td><td>Android app for older 32-bit phones.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.3/CardKeep-0.7.3-mapping.txt">CardKeep-0.7.3-mapping.txt</a></td><td>Debug files for crash reports. You don't need these.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.3/CardKeep-0.7.3-symbols.zip">CardKeep-0.7.3-symbols.zip</a></td><td>Zip archive.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.3/CardKeep-0.7.3-x86_64.apk">CardKeep-0.7.3-x86_64.apk</a></td><td>Android app for x86_64 devices and emulators.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.3/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+</tbody></table></div>
+    </article>
+
+    <article class="rel" id="v0.7.2">
+      <header>
+        <h2>CardKeep 0.7.2</h2>
+        
+        <span class="mute small">24 October 2026</span>
+      </header>
+      <h3>Added</h3>
+<ul>
+<li><strong>Sweep scan</strong> (S14c): lay the cards out and move the phone slowly over them. Each card is outlined in the accent colour
+  when found, captured by itself once it is steady, shown with an accent wipe while it is read, then turns green with
+  "Done" (amber "Hover again" when it could not be read). A counter shows "7 of 9 done"; Finish opens the review queue.
+  Each card is read once; a card already captured shows "Already in queue". New <strong>Sweep</strong> mode on the scanner and
+  <strong>Sweep across cards</strong> in the <strong>+</strong> menu.</li>
+<li><strong>Your own place categories</strong> (S14b.6): Settings &gt; Place categories adds, renames, reorders and deletes them (Other
+  stays); a <strong>+ New</strong> chip on a place's form adds one on the spot. A rename shows everywhere; deleting one moves its
+  places to Other. Exports carry the category name (vCard X-CARDKEEP-CATEGORY, CSV Category column) and imports add it.
+  Database schema v5.</li>
+<li><strong>Remove all</strong> in the Review queue (⋮ menu) with one Undo that stays on screen until used.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Sweep reads every card from a full-resolution photo taken while you hold steady, cut flat along the card with its neighbours blanked out, and tries all four turns so cards come out upright. Clear cards go straight to Contacts; the rest wait in the queue.</li>
+<li>Long-press the Sweep counter to show the speed and why a card is still waiting.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Phone numbers followed by a label ("216.432.5822 office / cell / fax") get the right type.</li>
+<li>The same card shot twice is spotted even when the reading differs a little; a shared main office number no longer marks a different person as a repeat.</li>
+</ul>
+      <h3>Files</h3>
+<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.2/CardKeep-0.7.2-arm64-v8a.apk">CardKeep-0.7.2-arm64-v8a.apk</a></td><td>Android app for most modern phones (64-bit ARM).</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.2/CardKeep-0.7.2-armeabi-v7a.apk">CardKeep-0.7.2-armeabi-v7a.apk</a></td><td>Android app for older 32-bit phones.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.2/CardKeep-0.7.2-mapping.txt">CardKeep-0.7.2-mapping.txt</a></td><td>Debug files for crash reports. You don't need these.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.2/CardKeep-0.7.2-symbols.zip">CardKeep-0.7.2-symbols.zip</a></td><td>Zip archive.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.2/CardKeep-0.7.2-x86_64.apk">CardKeep-0.7.2-x86_64.apk</a></td><td>Android app for x86_64 devices and emulators.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.2/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+</tbody></table></div>
+    </article>
+
+    <article class="rel" id="v0.7.1">
+      <header>
+        <h2>CardKeep 0.7.1</h2>
+        
+        <span class="mute small">23 October 2026</span>
+      </header>
+      <h3>Added</h3>
+<ul>
+<li><strong>Merge all obvious duplicates</strong> on the Duplicates screen (S14d.1): copies with the same name and the same email or
+  phone at the same company are grouped, previewed, merged into the copy with the newest card in one go, and undone with
+  one Undo. Places are never merged with people.</li>
+<li><strong>Company pages</strong> (S14d.2, S14d.3): tap a company on a contact page, a company header in the Company view, or a company
+  in search results. It shows everyone there now and before, its places, the events where you met them, shared phones and
+  website, and the last card date; add a person at the company or share everyone as one vCard file.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>A bulk merge keeps the company most copies agree on (preferring LLC/Inc or the email's domain, never a slogan) and shows it in the preview.</li>
+<li>Undo for a bulk merge stays at the top of Duplicates until used, instead of disappearing with the message.</li>
+</ul>
+      <h3>Files</h3>
+<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.1/CardKeep-0.7.1-arm64-v8a.apk">CardKeep-0.7.1-arm64-v8a.apk</a></td><td>Android app for most modern phones (64-bit ARM).</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.1/CardKeep-0.7.1-armeabi-v7a.apk">CardKeep-0.7.1-armeabi-v7a.apk</a></td><td>Android app for older 32-bit phones.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.1/CardKeep-0.7.1-mapping.txt">CardKeep-0.7.1-mapping.txt</a></td><td>Debug files for crash reports. You don't need these.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.1/CardKeep-0.7.1-symbols.zip">CardKeep-0.7.1-symbols.zip</a></td><td>Zip archive.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.1/CardKeep-0.7.1-x86_64.apk">CardKeep-0.7.1-x86_64.apk</a></td><td>Android app for x86_64 devices and emulators.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.1/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+</tbody></table></div>
+    </article>
+
+    <article class="rel" id="v0.7.0">
+      <header>
+        <h2>CardKeep 0.7.0</h2>
+        
+        <span class="mute small">23 October 2026</span>
+      </header>
+      <h3>Added</h3>
+<ul>
+<li><strong>Places</strong> (S14b): cards that belong to a business, not a person (store, restaurant, vendor, service). A place keeps
+  its business name, category, opening hours, phones, website, address, notes, tags and card photos.</li>
+<li>Scanning recognises place cards (opening hours, shop slogans, store/restaurant/vendor/service words, an address) and
+  fills the business name, category and hours; a Person/Place switch on the form changes it.</li>
+<li>Contacts: a building icon for places without a logo, a <strong>Places</strong> filter, and places sort by business name. A place's
+  page shows its hours and category and leaves out career tracking.</li>
+<li>vCard import and export mark places as organisations (KIND:org in 4.0, X-ABShowAs:COMPANY in 3.0) with their hours;
+  CardKeep's own CSV gains Type and Hours columns. Two places with the same name and phone or address are suggested as
+  duplicates; a place never matches a person.</li>
+<li>Database schema v4 (kind, place category, hours); existing contacts upgrade as people.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Settings: theme pills with a light and a dark version of each look; Match phone is now a switch.</li>
+<li>One card scanning always goes through, even for a card scanned a moment ago; Batch and Pile still skip repeats.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Names with a title or credential ("Dr. Philip J Znidarsic DDS") read correctly; the credential is kept in Notes.</li>
+<li>A company printed over two lines ("BRIGHTWATER" / "Family Dental") is joined, and the second line is never taken as a name.</li>
+<li>"NAME, TITLE" on one line is split; .games and other newer web endings are read whole; "www." never becomes a company.</li>
+<li>Phone labels like Sales, Main and Support no longer become a title; "Visit us:" is dropped from addresses.</li>
+<li>Opening hours keep their spacing, and all-caps taglines are kept.</li>
+<li>Gallery photos of busy cards come out upright more often.</li>
+</ul>
+      <h3>Files</h3>
+<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.0/CardKeep-0.7.0-arm64-v8a.apk">CardKeep-0.7.0-arm64-v8a.apk</a></td><td>Android app for most modern phones (64-bit ARM).</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.0/CardKeep-0.7.0-armeabi-v7a.apk">CardKeep-0.7.0-armeabi-v7a.apk</a></td><td>Android app for older 32-bit phones.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.0/CardKeep-0.7.0-mapping.txt">CardKeep-0.7.0-mapping.txt</a></td><td>Debug files for crash reports. You don't need these.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.0/CardKeep-0.7.0-symbols.zip">CardKeep-0.7.0-symbols.zip</a></td><td>Zip archive.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.0/CardKeep-0.7.0-x86_64.apk">CardKeep-0.7.0-x86_64.apk</a></td><td>Android app for x86_64 devices and emulators.</td></tr>
+<tr><td><a href="https://github.com/AxialForge/cardkeep/releases/download/v0.7.0/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Checksums, to confirm your download wasn't changed.</td></tr>
+</tbody></table></div>
+    </article>
+
+    <article class="rel" id="older">
+      <header><h2>Earlier versions</h2><span class="mute small">13 more, with notes and files on GitHub</span></header>
+      <ul class="cols">
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.6.3"><strong>v0.6.3</strong></a> · 23 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.6.2"><strong>v0.6.2</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.6.1"><strong>v0.6.1</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.6.0"><strong>v0.6.0</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.5.0"><strong>v0.5.0</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.4.0"><strong>v0.4.0</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.3.1"><strong>v0.3.1</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.3.0"><strong>v0.3.0</strong></a> · 22 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.2.2"><strong>v0.2.2</strong></a> · 21 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.2.1"><strong>v0.2.1</strong></a> · 21 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.2.0"><strong>v0.2.0</strong></a> · 20 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.1.1"><strong>v0.1.1</strong></a> · 20 Oct 2026</li>
+<li><a href="https://github.com/AxialForge/cardkeep/releases/tag/v0.1.0"><strong>v0.1.0</strong></a> · 20 Oct 2026</li>
+      </ul>
+    </article>
+
+    <section>
+      <h2 style="margin-top:1.4em">Updating</h2>
+      <p>Open <strong>Settings → Updates → Check for updates</strong>. CardKeep downloads the new version, checks it against the release's checksum and installs it over the old one. Your contacts stay.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="in">
+    <span>CardKeep · © 2026 AxialForge</span>
+    <a href="./">Home</a>
+    <a href="https://github.com/AxialForge/cardkeep">Source code</a>
+    <a href="https://github.com/AxialForge/cardkeep/blob/main/docs/manual/user-manual.md">User manual</a>
+    <a href="https://github.com/AxialForge/cardkeep/blob/main/docs/manual/install-manual.md">Install manual</a>
+    <a href="https://github.com/AxialForge/cardkeep/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/AxialForge/cardkeep/issues">Report a problem</a>
+    <span class="r">This site uses no cookies, trackers or outside fonts.</span>
+  </div>
+</footer>
+</body>
+</html>
