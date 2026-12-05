@@ -1,15 +1,16 @@
 # CardKeep
 
-<img src="design/branding/CardKeep-mark-1024.png" width="96" align="right" alt="CardKeep logo">
+<img src="docs/images/icon.png" width="96" align="right" alt="CardKeep icon">
 
-**A business card organizer that keeps everything on your phone.** Photograph a card and CardKeep straightens it,
-reads it, fills in the contact and keeps the card with them. No account, no cloud, no tracking.
+CardKeep is **a business card organizer that keeps everything on your phone**. Photograph a card and CardKeep straightens it, reads it, fills in the contact and keeps the card with them. No account, no cloud, no tracking.
+
+**[Website](https://axialforge.github.io/cardkeep/)** · **[Download the latest version](https://github.com/AxialForge/cardkeep/releases/latest)** · [Releases](https://github.com/AxialForge/cardkeep/releases) · [User manual](docs/manual/user-manual.md)
 
 <p>
-  <img src="docs/screenshots/contacts-light.png" width="200" alt="Contacts list">
-  <img src="docs/screenshots/review-scan.png" width="200" alt="Review a scanned card">
-  <img src="docs/screenshots/review-queue.png" width="200" alt="Review queue">
-  <img src="docs/screenshots/contact-detail.png" width="200" alt="Contact with its card">
+  <img src="docs/images/contacts-light.png" width="200" alt="Contacts list">
+  <img src="docs/images/review-scan.png" width="200" alt="Review a scanned card">
+  <img src="docs/images/review-queue.png" width="200" alt="Review queue">
+  <img src="docs/images/contact-detail.png" width="200" alt="Contact with its card">
 </p>
 
 ## What it does (0.7)
