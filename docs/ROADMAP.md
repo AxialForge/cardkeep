@@ -731,6 +731,49 @@ blocking device-to-device traffic (guest Wi-Fi), and the pin check against a rea
 
 ---
 
+## M8b Cloud sync and Google Drive (owner request, 2026-12-06)
+
+### S18 iCloud sync, Google Drive, Android choice
+
+Every option is **off by default** and switched on in Settings (the "nothing leaves the device unless you turn it on"
+rule stands). Each transport carries the existing change sets (`lib/core/sync/change_set.dart`) and image blobs, so
+the engine, conflict handling and tests are shared; only the way files travel differs.
+
+**Settings > Sync (one screen, per device):**
+
+| Option | Devices | How it travels |
+| --- | --- | --- |
+| Wi-Fi with the desktop (today) | Android, iPhone, Windows | HTTPS on the local network (S16) |
+| iCloud Drive folder | iPhone, Mac, Windows (Apple's iCloud for Windows app) | Change files in CardKeep's iCloud Drive folder |
+| iCloud fast sync (CloudKit) | iPhone, Mac | Apple's database, near-instant; can run alongside the iCloud Drive folder, which then bridges to Windows |
+| Google Drive folder | Windows (Google Drive for desktop), Android (Drive through the system file picker) | Change files in a folder the user picks |
+
+**Encryption (option):** on = change files and images are encrypted on the device with a sync passphrase
+(AES-GCM, key from Argon2id/PBKDF2); Apple or Google only see scrambled files. Saving the passphrase: iCloud
+Keychain (an item that syncs to the user's other Apple devices, so the Mac needs no typing), and a share button
+for Apple Passwords or Notes (with a note that a plain note is not encrypted unless locked). Lost passphrase = the
+cloud copy is unreadable, each device keeps its own data.
+
+**Google Drive, three choices in Settings > Backups and export:**
+1. Save to Drive, no sign-in: exports and backups through the share sheet (phone) or into the Google Drive folder
+   (Windows). No Google code in CardKeep.
+2. Sign in, automatic backups: Google sign-in with the `drive.file` scope (CardKeep sees only files it made),
+   scheduled backups. Needs a Google Cloud project, an OAuth client per platform, and Google's app verification;
+   adds googleapis.com to the documented network uses (`test/privacy/no_telemetry_test.dart`).
+3. Drive folder sync: the Google Drive folder row in the table above.
+
+**Phases** (each: build, tests, phone check, commit):
+1. iCloud Drive folder sync on iPhone (iCloud capability, container `iCloud.com.axialforge.cardkeep`), with the
+   encryption option and iCloud Keychain / share for the passphrase.
+2. Folder sync on Windows (iCloud for Windows or Google Drive for desktop folder): same files, picked folder.
+3. Google Drive choice 1 (save to Drive, no sign-in) on all platforms.
+4. Android: Wi-Fi or Google Drive folder in Settings.
+5. CloudKit fast sync for iPhone and Mac (with the Mac app).
+6. Google Drive choice 2 (sign-in backups), once the Google Cloud project and verification are in place.
+
+**Needs from the owner:** iCloud for Windows on the PC (phase 2); a Google Cloud project and Google's review
+(phase 6).
+
 ## M9 Release (1.0.0)
 
 ### S17 Release 1.0
