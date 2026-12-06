@@ -72,6 +72,21 @@ Detection detect(GrayFrame f, {bool focus = false}) {
   }
 }
 
+/// The card in a photo, quickly: the edge search on a quarter-size copy,
+/// for the capture animation (Android, and iPhone when Vision finds nothing).
+/// Corners normalised (0..1 of the upright photo), or null.
+Quad? findCardInPhoto(Uint8List jpeg) {
+  final small = cv.imdecode(jpeg, cv.IMREAD_REDUCED_GRAYSCALE_4); // applies the EXIF turn
+  if (small.isEmpty) return null;
+  try {
+    final q = _detectMat(small).card;
+    if (q == null) return null;
+    return Quad([for (final p in q.corners) Pt(p.x / (small.cols - 1), p.y / (small.rows - 1))]);
+  } finally {
+    small.dispose();
+  }
+}
+
 /// Measures a card whose outline [q] (frame pixels) was found elsewhere: by
 /// Apple Vision on iPhone. Same metrics as [detect], same gates.
 Detection measureCard(GrayFrame f, Quad q, {bool focus = false}) {
@@ -102,7 +117,10 @@ Detection _detectMat(cv.Mat gray, {cv.Mat? skin, bool focus = false}) {
   final s = scale < 1 ? scale : 1.0;
   FingerSearch? finger;
   try {
-    final quads = _findQuads(small);
+    final quads = [
+      for (final q in _findQuads(small))
+        if (!isFrameBorder(q, small.cols, small.rows)) q,
+    ];
     final frameArea = (small.cols * small.rows).toDouble();
     var best = pickCardQuad(quads, frameArea: frameArea, minAreaRatio: 0.02);
     var all = _separateCards(quads, frameArea);
@@ -136,6 +154,20 @@ Detection _detectMat(cv.Mat gray, {cv.Mat? skin, bool focus = false}) {
     skinSmall?.dispose();
     small.dispose();
   }
+}
+
+/// True when [q] is the picture's own border, not a card: every corner within
+/// 4% of the matching picture corner. On a busy surface (fabric, wood) that
+/// fills the photo the edge search closes a box round the whole picture,
+/// which is big and roughly card-shaped, so it beat the real card (iPhone
+/// test 2026-12-06, a card on dark fabric).
+bool isFrameBorder(Quad q, int width, int height) {
+  final tol = math.max(width, height) * 0.04;
+  final frame = [const Pt(0, 0), Pt(width - 1.0, 0), Pt(width - 1.0, height - 1.0), Pt(0, height - 1.0)];
+  for (var i = 0; i < 4; i++) {
+    if (q.corners[i].distanceTo(frame[i]) > tol) return false;
+  }
+  return true;
 }
 
 /// Card outlines. A second, more sensitive pass (contrast stretched, lower
@@ -406,6 +438,10 @@ const originalLongEdge = 2000;
   /// live outline of a single scan) and is mapped into the photo here.
   ({int width, int height})? fallbackFrame,
   ({int dx, int dy, int width, int height})? source,
+
+  /// The card's outline found elsewhere (Apple Vision on iPhone), normalised:
+  /// 0..1 of the upright photo. Used instead of the edge search.
+  Quad? outline,
 }) {
   final clean = _cleanOriginal(jpeg);
   final color = clean.color;
@@ -434,6 +470,10 @@ const originalLongEdge = 2000;
       final f = math.max(color.cols, color.rows) / fullLong;
       quads = [f < 0.95 ? corners.scaled(f) : corners];
       manual = true;
+    } else if (outline != null) {
+      quads = [
+        Quad([for (final p in outline.corners) Pt(p.x * (color.cols - 1), p.y * (color.rows - 1))]),
+      ];
     } else {
       // A finger on the card is masked out of the edge search (see finger_quad.dart).
       skin = skinMaskBgr(color);

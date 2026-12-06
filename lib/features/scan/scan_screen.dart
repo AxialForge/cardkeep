@@ -33,6 +33,8 @@ import '../../scan/sweep_tracker.dart';
 import '../../scan/vision_card.dart';
 import '../events/events_screens.dart';
 import '../onboarding/coach.dart';
+import 'capture_flow.dart';
+import 'review_panel.dart' show cardImageSize;
 import 'scan_review.dart';
 import 'sweep_painter.dart';
 
@@ -74,6 +76,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   SmoothedQuad? _shown;
   final _liveDetector = LiveDetectorWorker(); // one isolate for the whole session
   StreamSubscription<void>? _shutterButtons; // iPhone: Camera Control / volume buttons, while the camera is on
+  CaptureFlow? _flow; // a single capture from shutter to review, over the camera
   bool _exposureLocked = false;
   bool _exposureLowered = false; // exposure compensation down while a glossy card reflects
   double _minExposure = 0, _maxExposure = 0;
@@ -271,7 +274,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       // iPhone: the multi-lens back camera, which switches to the ultra wide by
       // itself when the card is too close for the main lens (macro), as the
       // Camera app does. Elsewhere, or without one: the first back camera.
-      final multiLens = Platform.isIOS ? await IosCardCamera.preferredBackCamera().catchError((Object _) => null) : null;
+      final multiLens = Platform.isIOS
+          ? await IosCardCamera.preferredBackCamera().catchError((Object _) => null)
+          : null;
       final back =
           cams.where((c) => c.name == multiLens).firstOrNull ??
           cams.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ??
@@ -303,6 +308,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       }
       _cam = c;
       _listenShutterButtons();
+      await _setStreamSize();
       await c.startImageStream(_onFrame);
       setState(() => _state = _CamState.ready);
     } on CameraException catch (e) {
@@ -322,7 +328,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     final now = DateTime.now();
     // Sweep analyses as often as the detector keeps up (it drops frames while busy).
     final gap = _mode == _Mode.sweep ? 60 : 180;
-    if (_busy || _analysing || now.difference(_lastFrame).inMilliseconds < gap) return;
+    if (_busy || _flow != null || _analysing || now.difference(_lastFrame).inMilliseconds < gap) return;
     _analysing = true;
     _lastFrame = now;
     final sweeping = _mode == _Mode.sweep;
@@ -372,9 +378,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     }
     final card = seen == null
         ? null
-        : pickVisionCard([
-            for (final c in seen.candidates) (corners: c.corners, source: c.source),
-          ], width: frame.width, height: frame.height);
+        : pickVisionCard(
+            [for (final c in seen.candidates) (corners: c.corners, source: c.source)],
+            width: frame.width,
+            height: frame.height,
+          );
     return card == null ? _liveDetector.detect(frame, focus: true) : _liveDetector.measure(frame, card, focus: true);
   }
 
@@ -556,19 +564,24 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   /// the camera is on screen; elsewhere the buttons work as usual.
   void _listenShutterButtons() {
     if (!Platform.isIOS || _shutterButtons != null) return;
-    _shutterButtons = IosCardCamera.shutterPresses().listen(
-      (_) {
-        if (_cam == null || _busy || _mode == _Mode.sweep) return; // sweep has no shutter
-        HapticFeedback.mediumImpact();
-        _capture();
-      },
-      onError: (Object e) => debugPrint('Shutter buttons unavailable: $e'),
-    );
+    _shutterButtons = IosCardCamera.shutterPresses().listen((_) {
+      if (_cam == null || _busy || _flow != null || _mode == _Mode.sweep) return; // sweep has no shutter
+      HapticFeedback.mediumImpact();
+      _capture();
+    }, onError: (Object e) => debugPrint('Shutter buttons unavailable: $e'));
   }
 
   void _stopShutterButtons() {
     _shutterButtons?.cancel();
     _shutterButtons = null;
+  }
+
+  /// iPhone: preview frames come to the app at 1280 px (the outline needs
+  /// ~640); full size (12 MP) made the live outline lag. Sweep cuts cards out
+  /// of the frames, so it keeps the full frame.
+  Future<void> _setStreamSize() async {
+    if (!Platform.isIOS) return;
+    await IosCardCamera.setStreamLongEdge(_mode == _Mode.sweep ? 0 : 1280).catchError((Object _) {});
   }
 
   /// Near-range fast focus, then the zoom that keeps the card beyond the closest focus distance.
@@ -653,6 +666,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       return;
     }
     setState(() => _busy = true);
+    var reviewing = false;
     try {
       // The live outline (smoothed, finger-completed) stands in when the edge
       // search on the photo can't see the card's whole border.
@@ -660,6 +674,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       final glossy = (_live?.metrics.specular ?? 0) >= Gates.burstSpecular;
       if (c.value.isStreamingImages) await c.stopImageStream();
       await _settleFocus(c);
+      _shutterFeedback();
       Uint8List bytes;
       if (glossy) {
         // A reflection that hides text in one photo is usually gone in the
@@ -667,13 +682,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
         final shots = <Uint8List>[];
         for (var n = 0; n < 3; n++) {
           if (n > 0) await Future.delayed(const Duration(milliseconds: 150));
-          shots.add(await _takeBytes(await c.takePicture()));
+          final shot = c.takePicture();
+          if (n == 0) unawaited(c.pausePreview().catchError((Object _) {})); // hold what you saw
+          shots.add(await _takeBytes(await shot));
         }
         bytes = shots[await compute(pickBestStill, shots)];
       } else {
-        bytes = await _takeBytes(await c.takePicture());
+        final shot = c.takePicture();
+        unawaited(c.pausePreview().catchError((Object _) {})); // hold what you saw
+        bytes = await _takeBytes(await shot);
       }
-      await _readOne(
+      reviewing = await _review(
         bytes,
         liveQuad: liveQuad,
         liveFrame: liveFrame == Size.zero ? null : (width: liveFrame.width.round(), height: liveFrame.height.round()),
@@ -692,8 +711,186 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
         );
       }
     } finally {
-      await _resume();
+      // Under the review the camera waits; it comes back when the review closes.
+      if (!reviewing) await _closeFlow();
     }
+  }
+
+  /// Shutter flash and a clear buzz, so a capture never goes unnoticed (F40).
+  void _shutterFeedback() {
+    setState(() => _flash = true);
+    unawaited(HapticFeedback.mediumImpact());
+    Future.delayed(const Duration(milliseconds: 140), () {
+      if (mounted) setState(() => _flash = false);
+    });
+  }
+
+  /// One card from shutter (or gallery) to review: the photo is shown where
+  /// the preview was, the card is found in it (Apple Vision on iPhone) and
+  /// outlined, lifts into the review while it is read. True when the review
+  /// is up (it closes itself); false when nothing could be read.
+  Future<bool> _review(Uint8List bytes, {Quad? liveQuad, ({int width, int height})? liveFrame}) async {
+    final back = _awaitingBackOf != null;
+    final photo = await decodePhoto(bytes);
+    final frame = liveFrame;
+    final flow = CaptureFlow(
+      photo,
+      back: back,
+      start: liveQuad == null || frame == null
+          ? null
+          : [for (final p in liveQuad.corners) Offset(p.x / frame.width, p.y / frame.height)],
+    );
+    if (!mounted) {
+      photo.dispose();
+      return false;
+    }
+    setState(() => _flow = flow);
+    // The card's outline in the photo: for the animation, and on iPhone for the cut itself.
+    final outline = await _findOutline(bytes);
+    if (!mounted || _flow != flow) return false;
+    setState(() {
+      flow.outline = outline == null ? null : [for (final p in outline.$1.corners) Offset(p.x, p.y)];
+      flow.outlineReady = true;
+    });
+    final card = await _read(
+      bytes,
+      liveQuad: liveQuad,
+      liveFrame: liveFrame,
+      outline: outline != null && outline.$2 ? outline.$1 : null,
+    );
+    if (!mounted || _flow != flow) return card != null; // closed meanwhile: the card is in the queue
+    if (card == null) return false;
+    final store = await ref.read(imageStoreProvider.future);
+    Future<Size?> sizeOf(ScannedSide? side) async =>
+        side == null ? null : await cardImageSize(store.rectified(side.hash)).catchError((Object _) => Size.zero);
+    final frontSize = await sizeOf(card.front), backSize = await sizeOf(card.back);
+    if (!mounted || _flow != flow) return true;
+    setState(() {
+      flow.card = card;
+      flow.frontSize = frontSize == Size.zero ? null : frontSize;
+      flow.backSize = backSize == Size.zero ? null : backSize;
+    });
+    return true;
+  }
+
+  /// The card in a photo, normalised (0..1). Apple Vision on iPhone (also
+  /// used for the cut: the second value is true); else, or when Vision sees
+  /// nothing card-shaped, the quick edge search (animation only).
+  Future<(Quad, bool)?> _findOutline(Uint8List bytes) async {
+    if (Platform.isIOS) {
+      try {
+        final seen = await AppleVision.detectCardInPhoto(bytes);
+        if (seen.width > 0) {
+          final q = pickVisionCard(
+            [
+              for (final c in seen.candidates)
+                (
+                  corners: [
+                    for (var i = 0; i < c.corners.length; i++) c.corners[i] * (i.isEven ? seen.width : seen.height),
+                  ],
+                  source: c.source,
+                ),
+            ],
+            width: seen.width,
+            height: seen.height,
+          );
+          if (kDebugMode || kProfileMode) {
+            debugPrint('CardKeep photo outline: Vision ${seen.ms.round()} ms, ${q != null}');
+          }
+          if (q != null) {
+            return (Quad([for (final p in q.corners) Pt(p.x / seen.width, p.y / seen.height)]), true);
+          }
+        }
+      } catch (e) {
+        debugPrint('Vision photo outline failed: $e');
+      }
+    }
+    final q = await compute(findCardInPhoto, bytes);
+    return q == null ? null : (q, false);
+  }
+
+  /// Back to the camera: the review (if any) goes, the preview runs again.
+  Future<void> _closeFlow() async {
+    final flow = _flow;
+    if (flow != null) {
+      setState(() => _flow = null);
+      // Let the review's last frame go before the photo is freed.
+      WidgetsBinding.instance.addPostFrameCallback((_) => flow.photo.dispose());
+    }
+    await _cam?.resumePreview().catchError((Object _) {});
+    await _resume();
+  }
+
+  // ------------------------------------------------------- review actions
+
+  void _useCard() {
+    final card = _flow?.card;
+    if (card == null) return;
+    setState(() => _flow = null); // the camera is released while the form is open
+    if (_returnBack && card.back != null) {
+      context.pop(card); // back to the review that asked for the back
+    } else {
+      unawaited(context.push('/contact/new', extra: card));
+    }
+  }
+
+  Future<void> _addBack() async {
+    final card = _flow?.card;
+    if (card == null) return;
+    setState(() => _awaitingBackOf = ScanHandoff(cardId: card.cardId, front: card.front));
+    await _closeFlow();
+  }
+
+  /// Retake: the front review drops the card; the back review drops only the back's photo
+  /// (the next one replaces it).
+  Future<void> _retake() async {
+    final flow = _flow;
+    final card = flow?.card;
+    if (card == null) return;
+    final queue = await ref.read(cardQueueProvider.future);
+    if (flow!.back || card.back != null) {
+      setState(() => _awaitingBackOf = ScanHandoff(cardId: card.cardId, front: card.front));
+    } else {
+      await queue.discard(card.cardId);
+    }
+    await _closeFlow();
+  }
+
+  Future<void> _closeReview() async {
+    if (_flow?.card == null) return;
+    showMessage(context, 'Kept in the review queue');
+    await _closeFlow();
+  }
+
+  /// Adjust corners of the side shown; the review shows the new cut.
+  Future<void> _adjust(bool back) async {
+    final flow = _flow;
+    final card = flow?.card;
+    if (flow == null || card == null) return;
+    final side = back ? card.back! : card.front;
+    final redone = await context.push<ScannedSide>('/scan/crop', extra: side);
+    if (redone == null || !mounted || _flow != flow) return;
+    final queue = await ref.read(cardQueueProvider.future);
+    final store = await ref.read(imageStoreProvider.future);
+    ScanHandoff next;
+    if (back) {
+      await queue.setBack(card.cardId, card.front, redone);
+      next = ScanHandoff(cardId: card.cardId, front: card.front, back: redone);
+    } else {
+      await queue.discard(card.cardId);
+      final id = await queue.enqueue(redone, back: card.back);
+      next = ScanHandoff(cardId: id, front: redone, back: card.back);
+    }
+    final size = await cardImageSize(store.rectified(redone.hash));
+    if (!mounted || _flow != flow) return;
+    setState(() {
+      flow.card = next;
+      if (back) {
+        flow.backSize = size;
+      } else {
+        flow.frontSize = size;
+      }
+    });
   }
 
   Future<void> _resume() async {
@@ -736,7 +933,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     try {
       if (files.length == 1 && (_mode == _Mode.single || _awaitingBackOf != null)) {
         setState(() => _busy = true);
-        await _readOne(await files.single.readAsBytes());
+        if (!await _review(await files.single.readAsBytes()) && mounted) {
+          await _closeFlow();
+          if (mounted) showMessage(context, 'No card found in that photo. Try another one.');
+        }
       } else {
         final worker = ref.read(scanWorkerProvider.notifier);
         for (final f in files) {
@@ -754,64 +954,42 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     }
   }
 
-  /// One card, read right away: stored in the queue first (so it's never
-  /// lost), then reviewed.
-  Future<void> _readOne(Uint8List jpeg, {Quad? liveQuad, ({int width, int height})? liveFrame}) async {
+  /// One card side, read right away and stored in the queue first (so it's
+  /// never lost): a new card, or the back of the one waiting for its back.
+  /// Null when nothing could be read.
+  Future<ScanHandoff?> _read(
+    Uint8List jpeg, {
+    Quad? liveQuad,
+    ({int width, int height})? liveFrame,
+    Quad? outline,
+  }) async {
     final pipeline = await ref.read(scanPipelineProvider.future);
     final queue = await ref.read(cardQueueProvider.future);
     // The capture stays in pending/ until its card is in the queue (MOB-REL-0002).
-    final (sides, pending) = await pipeline.processKeeping(jpeg, fallback: liveQuad, fallbackFrame: liveFrame);
+    final (sides, pending) = await pipeline.processKeeping(
+      jpeg,
+      fallback: liveQuad,
+      fallbackFrame: liveFrame,
+      outline: outline,
+    );
     final store = await ref.read(imageStoreProvider.future);
-    if (sides.isEmpty) return store.donePending(pending);
-    if (!mounted) return; // kept: recovered and queued on the next start
+    if (sides.isEmpty) {
+      await store.donePending(pending);
+      return null;
+    }
+    if (!mounted) return null; // kept: recovered and queued on the next start
     final back = _awaitingBackOf;
     if (back != null) {
       setState(() => _awaitingBackOf = null);
       await queue.setBack(back.cardId, back.front, sides.first);
       await store.donePending(pending);
-      final both = ScanHandoff(cardId: back.cardId, front: back.front, back: sides.first);
-      if (mounted && _returnBack) return context.pop(both); // back to the review it came from
-      if (mounted) {
-        unawaited(
-          context.push(
-            '/contact/new',
-            extra: ScanHandoff(cardId: back.cardId, front: back.front, back: sides.first),
-          ),
-        );
-      }
-      return;
+      return ScanHandoff(cardId: back.cardId, front: back.front, back: sides.first);
     }
     // One card is always a deliberate scan, so no "already captured" check here:
     // only Batch and Pile skip repeats (F39). Saving still flags a duplicate.
     final id = await queue.enqueue(sides.first);
     await store.donePending(pending);
-    if (mounted) await _reviewOne(ScanHandoff(cardId: id, front: sides.first));
-  }
-
-  /// Bottom sheet after a single capture: review, add back, crop, or retake.
-  Future<void> _reviewOne(ScanHandoff card) async {
-    final action = await showCaptureSheet(context, card.front);
-    if (!mounted) return;
-    final queue = await ref.read(cardQueueProvider.future);
-    if (!mounted) return;
-    switch (action) {
-      case CaptureAction.use:
-        unawaited(context.push('/contact/new', extra: card));
-      case CaptureAction.addBack:
-        setState(() => _awaitingBackOf = card);
-        showMessage(context, 'Now photograph the back of the card');
-      case CaptureAction.crop:
-        final redone = await context.push<ScannedSide>('/scan/crop', extra: card.front);
-        if (redone != null && mounted) {
-          await queue.discard(card.cardId);
-          final id = await queue.enqueue(redone);
-          if (mounted) await _reviewOne(ScanHandoff(cardId: id, front: redone));
-        }
-      case CaptureAction.retake:
-        await queue.discard(card.cardId);
-      case null:
-        showMessage(context, 'Kept in the review queue');
-    }
+    return ScanHandoff(cardId: id, front: sides.first);
   }
 
   // ------------------------------------------------------------------ UI
@@ -860,38 +1038,53 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           value: SystemUiOverlayStyle.light,
           child: Scaffold(
             backgroundColor: Colors.black,
-            body: switch (_state) {
-              _CamState.ready when _cam != null => _camera(),
-              _CamState.ready => Center(
-                child: Text(_busy ? 'Reading cards…' : '', style: AppText.bodyStrong.copyWith(color: Colors.white)),
-              ),
-              _CamState.starting => const Center(child: CircularProgressIndicator()),
-              _CamState.denied => _blocked(
-                'CardKeep needs the camera to read cards',
-                'Photos stay on this phone. You can also pick card photos from your gallery.',
-                FilledButton(onPressed: _start, child: const Text('Allow camera')),
-              ),
-              _CamState.deniedForever => _blocked(
-                'Camera access is off',
-                'Turn on Camera for CardKeep in your phone settings, or pick card photos from your gallery.',
-                const FilledButton(onPressed: openAppSettings, child: Text('Open settings')),
-              ),
-              _CamState.noCamera => _blocked(
-                'No camera found',
-                'You can still pick card photos from your gallery.',
-                null,
-              ),
-              _CamState.error => _blocked(
-                'The camera could not start',
-                _error ?? '',
-                FilledButton(onPressed: _start, child: const Text('Try again')),
-              ),
-            },
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                _body(),
+                if (_flow case final flow?)
+                  CaptureFlowView(
+                    key: ObjectKey(flow),
+                    flow: flow,
+                    previewAspect: _cam == null ? 3 / 4 : 1 / _cam!.value.aspectRatio,
+                    returnsBack: _returnBack,
+                    onUse: _useCard,
+                    onAddBack: _addBack,
+                    onRetake: _retake,
+                    onClose: _closeReview,
+                    onAdjust: _adjust,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _body() => switch (_state) {
+    _CamState.ready when _cam != null => _camera(),
+    _CamState.ready => Center(
+      child: Text(_busy ? 'Reading cards…' : '', style: AppText.bodyStrong.copyWith(color: Colors.white)),
+    ),
+    _CamState.starting => const Center(child: CircularProgressIndicator()),
+    _CamState.denied => _blocked(
+      'CardKeep needs the camera to read cards',
+      'Photos stay on this phone. You can also pick card photos from your gallery.',
+      FilledButton(onPressed: _start, child: const Text('Allow camera')),
+    ),
+    _CamState.deniedForever => _blocked(
+      'Camera access is off',
+      'Turn on Camera for CardKeep in your phone settings, or pick card photos from your gallery.',
+      const FilledButton(onPressed: openAppSettings, child: Text('Open settings')),
+    ),
+    _CamState.noCamera => _blocked('No camera found', 'You can still pick card photos from your gallery.', null),
+    _CamState.error => _blocked(
+      'The camera could not start',
+      _error ?? '',
+      FilledButton(onPressed: _start, child: const Text('Try again')),
+    ),
+  };
 
   Widget _blocked(String title, String message, Widget? action) => SafeArea(
     child: Column(
@@ -1024,6 +1217,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                                 _wipe.stop();
                               });
                               unawaited(_applyZoom());
+                              unawaited(_setStreamSize());
                             },
                     ),
                   ),
@@ -1083,11 +1277,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                         ),
                       ),
                     ),
-                  if (_awaitingBackOf != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Pill('BACK SIDE', bg: Tokens.action, fg: Tokens.onAction),
-                    ),
+                  if (_awaitingBackOf case final front?)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: _FrontDone(front.front.thumb)),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(99)),
@@ -1362,4 +1553,45 @@ class _SweepHash {
   List<String> ids = const [];
   bool pending = true; // still being read: no rows yet
   _SweepHash(this.hash, this.trackId);
+}
+
+/// While the back is being scanned: the front, small, with a tick, so it is
+/// clear the front is kept and this photo is its other side.
+class _FrontDone extends StatelessWidget {
+  final Uint8List thumb;
+  const _FrontDone(this.thumb);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Front saved. Now photograph the back.',
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(99)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.memory(thumb, height: 30, fit: BoxFit.cover, gaplessPlayback: true),
+              ),
+              const Positioned(
+                right: -6,
+                bottom: -6,
+                child: CircleAvatar(
+                  radius: 9,
+                  backgroundColor: Color(0xFF2E9E5B),
+                  child: Icon(Icons.check, size: 12, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 14),
+          Text('Front saved · now the back', style: AppText.bodyStrong.copyWith(color: Colors.white)),
+        ],
+      ),
+    ),
+  );
 }

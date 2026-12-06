@@ -168,9 +168,19 @@ class ScanPipeline {
     ({int width, int height})? fallbackFrame,
     ({int dx, int dy, int width, int height})? source,
     bool allTurns = false,
+    Quad? outline,
   }) async {
     pending ??= await store.savePending(jpeg); // never lose a capture
-    final r = await compute(_processInIsolate, (jpeg, pile, corners, rectified, fallback, source, fallbackFrame));
+    final r = await compute(_processInIsolate, (
+      jpeg,
+      pile,
+      corners,
+      rectified,
+      fallback,
+      source,
+      fallbackFrame,
+      outline,
+    ));
     final sides = <ScannedSide>[];
     for (final found in r.cards) {
       var card = found;
@@ -364,7 +374,7 @@ class ScanPipeline {
 }
 
 ({Uint8List original, List<RectifiedCard> cards, int width, int height}) _processInIsolate(
-  (Uint8List, bool, Quad?, bool, Quad?, ({int dx, int dy, int width, int height})?, ({int width, int height})?) a,
+  (Uint8List, bool, Quad?, bool, Quad?, ({int dx, int dy, int width, int height})?, ({int width, int height})?, Quad?) a,
 ) => processStill(
   a.$1,
   allCards: a.$2,
@@ -373,6 +383,7 @@ class ScanPipeline {
   fallback: a.$5,
   source: a.$6,
   fallbackFrame: a.$7,
+  outline: a.$8,
 );
 
 Uint8List _enhance((Uint8List, bool) a) => enhanceForOcr(a.$1, invert: a.$2);

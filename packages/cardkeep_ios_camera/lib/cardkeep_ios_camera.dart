@@ -91,6 +91,12 @@ class IosCardCamera {
   /// lens can focus (macro). Null when the phone has only single lenses.
   static Future<String?> preferredBackCamera() => _channel.invokeMethod<String>('preferredBackCamera');
 
+  /// Preview frames sent to Dart are scaled down to this long edge (0 = full
+  /// size) by the patched camera plugin. Full size (12 MP) made the live
+  /// outline lag; Sweep cuts cards out of the frames and keeps more detail.
+  static Future<void> setStreamLongEdge(int longEdge) =>
+      _channel.invokeMethod<void>('setStreamLongEdge', {'longEdge': longEdge});
+
   /// Sets the lens up for a card held in front of it (near-range, fast autofocus,
   /// no face-driven focus) and reports what the lens can do. Call after the camera
   /// controller is initialised and its focus mode set.

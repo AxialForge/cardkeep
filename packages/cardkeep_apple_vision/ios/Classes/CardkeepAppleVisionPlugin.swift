@@ -1,4 +1,5 @@
 import Flutter
+import ImageIO
 import UIKit
 import Vision
 
@@ -18,6 +19,10 @@ public class CardkeepAppleVisionPlugin: NSObject, FlutterPlugin {
     }
     if call.method == "detectCard" {
       detectCard(args, result: result)
+      return
+    }
+    if call.method == "detectCardInPhoto" {
+      detectCardInPhoto(args, result: result)
       return
     }
     guard let path = args["path"] as? String else {
@@ -54,16 +59,7 @@ public class CardkeepAppleVisionPlugin: NSObject, FlutterPlugin {
   private let liveQueue = DispatchQueue(label: "cardkeep.apple_vision.live", qos: .userInteractive)
   private var liveBusy = false
   private lazy var documentRequest = VNDetectDocumentSegmentationRequest()
-  private lazy var rectangleRequest: VNDetectRectanglesRequest = {
-    let r = VNDetectRectanglesRequest()
-    r.minimumAspectRatio = 0.3 // cards are 0.55 to 0.64, either way up
-    r.maximumAspectRatio = 1.0
-    r.minimumSize = 0.15
-    r.maximumObservations = 4
-    r.quadratureTolerance = 20
-    r.minimumConfidence = 0.5
-    return r
-  }()
+  private lazy var rectangleRequest = Self.rectangles()
 
   private func detectCard(_ args: [String: Any], result: @escaping FlutterResult) {
     guard let data = args["bytes"] as? FlutterStandardTypedData,
@@ -82,13 +78,49 @@ public class CardkeepAppleVisionPlugin: NSObject, FlutterPlugin {
       let start = DispatchTime.now()
       var out: [String: Any] = ["candidates": []]
       if let image = Self.grayImage(bytes, w, h) {
-        out = findCard(image, w, h)
+        out = Self.findCard(image, w, h, document: documentRequest, rectangles: rectangleRequest)
       }
       out["ms"] = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6
       DispatchQueue.main.async {
         self.liveBusy = false
         result(out)
       }
+    }
+  }
+
+  /// The card in a photo (JPEG or HEIC bytes): decoded small and upright (EXIF applied) for
+  /// speed, then the same search as live frames. Corners are normalised (0..1, origin top left)
+  /// so they apply to the photo at any size.
+  private func detectCardInPhoto(_ args: [String: Any], result: @escaping FlutterResult) {
+    guard let data = args["bytes"] as? FlutterStandardTypedData else {
+      result(FlutterError(code: "bad_args", message: "bytes are required", details: nil))
+      return
+    }
+    let bytes = data.data
+    queue.async { [self] in
+      let start = DispatchTime.now()
+      var out: [String: Any] = ["candidates": []]
+      let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: 1600,
+      ]
+      if let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+         let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+        let found = Self.findCard(image, image.width, image.height,
+                                  document: VNDetectDocumentSegmentationRequest(), rectangles: Self.rectangles())
+        let W = Double(image.width), H = Double(image.height)
+        out["candidates"] = (found["candidates"] as? [[String: Any]] ?? []).map { c -> [String: Any] in
+          var n = c
+          let px = c["corners"] as? [Double] ?? []
+          n["corners"] = px.enumerated().map { $0.offset % 2 == 0 ? $0.element / W : $0.element / H }
+          return n
+        }
+        out["width"] = image.width
+        out["height"] = image.height
+      }
+      out["ms"] = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6
+      DispatchQueue.main.async { result(out) }
     }
   }
 
@@ -103,26 +135,39 @@ public class CardkeepAppleVisionPlugin: NSObject, FlutterPlugin {
 
   /// The card's outline: Vision's document segmentation first (a learned
   /// model: it finds the whole card through a blurry frame, a finger or a busy
-  /// table), then its rectangle detector. Corners are frame pixels, origin top
+  /// table), then its rectangle detector. Corners are image pixels, origin top
   /// left; the caller checks which candidate is shaped like a card.
-  private func findCard(_ image: CGImage, _ w: Int, _ h: Int) -> [String: Any] {
+  private static func findCard(_ image: CGImage, _ w: Int, _ h: Int,
+                               document: VNDetectDocumentSegmentationRequest,
+                               rectangles: VNDetectRectanglesRequest) -> [String: Any] {
     let W = CGFloat(w), H = CGFloat(h)
     func corners(_ o: VNRectangleObservation) -> [Double] {
       [o.topLeft, o.topRight, o.bottomRight, o.bottomLeft].flatMap { [Double($0.x * W), Double((1 - $0.y) * H)] }
     }
     let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
     var candidates: [[String: Any]] = []
-    if (try? handler.perform([documentRequest])) != nil {
-      for o in documentRequest.results ?? [] {
+    if (try? handler.perform([document])) != nil {
+      for o in document.results ?? [] {
         candidates.append(["corners": corners(o), "confidence": Double(o.confidence), "source": "document"])
       }
     }
-    if (try? handler.perform([rectangleRequest])) != nil {
-      for o in rectangleRequest.results ?? [] {
+    if (try? handler.perform([rectangles])) != nil {
+      for o in rectangles.results ?? [] {
         candidates.append(["corners": corners(o), "confidence": Double(o.confidence), "source": "rectangle"])
       }
     }
     return ["candidates": candidates]
+  }
+
+  static func rectangles() -> VNDetectRectanglesRequest {
+    let r = VNDetectRectanglesRequest()
+    r.minimumAspectRatio = 0.3 // cards are 0.55 to 0.64, either way up
+    r.maximumAspectRatio = 1.0
+    r.minimumSize = 0.15
+    r.maximumObservations = 4
+    r.quadratureTolerance = 20
+    r.minimumConfidence = 0.5
+    return r
   }
 
   private struct VisionError: LocalizedError {

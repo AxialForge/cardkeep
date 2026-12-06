@@ -86,7 +86,10 @@ class VisionCardFrame {
   /// The previous frame was still in Vision, so this one was skipped.
   final bool busy;
 
-  const VisionCardFrame(this.candidates, {this.ms = 0, this.busy = false});
+  /// Size of the image Vision looked at (photos: a small upright copy).
+  final int width, height;
+
+  const VisionCardFrame(this.candidates, {this.ms = 0, this.busy = false, this.width = 0, this.height = 0});
 }
 
 class AppleVision {
@@ -118,6 +121,21 @@ class AppleVision {
     return VisionCardFrame(
       [for (final m in raw['candidates'] as List<Object?>? ?? const []) VisionQuad._fromMap(m as Map<Object?, Object?>)],
       ms: (raw['ms'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  /// Finds card outlines in a photo ([jpeg]: JPEG or HEIC bytes, EXIF
+  /// orientation applied). Corners are normalised: 0..1 of the upright photo's
+  /// width and height, origin top left. [VisionCardFrame.width] / `height` give
+  /// the size Vision looked at (for shape checks).
+  static Future<VisionCardFrame> detectCardInPhoto(Uint8List jpeg) async {
+    final raw = await _channel.invokeMapMethod<String, Object?>('detectCardInPhoto', {'bytes': jpeg});
+    if (raw == null) return const VisionCardFrame([]);
+    return VisionCardFrame(
+      [for (final m in raw['candidates'] as List<Object?>? ?? const []) VisionQuad._fromMap(m as Map<Object?, Object?>)],
+      ms: (raw['ms'] as num?)?.toDouble() ?? 0,
+      width: (raw['width'] as num?)?.toInt() ?? 0,
+      height: (raw['height'] as num?)?.toInt() ?? 0,
     );
   }
 

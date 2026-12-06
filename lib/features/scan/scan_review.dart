@@ -9,7 +9,6 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../scan/geometry.dart';
 import '../../scan/scan_pipeline.dart';
-import 'reading_reveal.dart';
 
 /// What the scanner hands to the new-contact form.
 class ScanHandoff {
@@ -19,62 +18,10 @@ class ScanHandoff {
   const ScanHandoff({required this.cardId, required this.front, this.back});
 }
 
-enum CaptureAction { use, addBack, crop, retake }
-
-/// After one capture: the card, its reason chips, and what to do next.
-Future<CaptureAction?> showCaptureSheet(BuildContext context, ScannedSide side) => showModalBottomSheet<CaptureAction>(
-  context: context,
-  isScrollControlled: true,
-  builder: (c) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CardReadingReveal(side: side),
-          const SizedBox(height: 12),
-          _Summary(side),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(c, CaptureAction.use),
-            icon: const Icon(Icons.check),
-            label: const Text('Use this card'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.pop(c, CaptureAction.addBack),
-            icon: const Icon(Icons.flip),
-            label: const Text('Add the back side'),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => Navigator.pop(c, CaptureAction.crop),
-                  icon: const Icon(Icons.crop_free),
-                  label: const Text('Adjust corners'),
-                ),
-              ),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => Navigator.pop(c, CaptureAction.retake),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retake'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  ),
-);
-
-class _Summary extends StatelessWidget {
+/// Name, title and company read from a card side, and its quality chips.
+class CaptureSummary extends StatelessWidget {
   final ScannedSide side;
-  const _Summary(this.side);
+  const CaptureSummary(this.side, {super.key});
 
   @override
   Widget build(BuildContext context) {

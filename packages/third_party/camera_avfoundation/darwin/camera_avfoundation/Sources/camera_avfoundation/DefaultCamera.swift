@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import AVFoundation
+import Accelerate
 import CoreMotion
 import Flutter
 
@@ -510,10 +511,15 @@ final class DefaultCamera: NSObject, Camera {
     if #available(iOS 16.0, *) {
       // If the active format reports no supported dimensions, `capturePhotoOutput` keeps
       // AVFoundation's own default rather than being left unconfigured.
-      if let maxSupportedDimensions = captureDevice.flutterActiveFormat.supportedMaxPhotoDimensions
-        .max(by: { Int64($0.width) * Int64($0.height) < Int64($1.width) * Int64($1.height) })
+      // CardKeep patch: 12 MP, not the 48 MP some formats offer. The app keeps a 2000 px copy
+      // of each photo, so 48 MP only made every shot slower to take, save and decode. The
+      // largest size up to 12.3 MP, else the smallest offered.
+      let sizes = captureDevice.flutterActiveFormat.supportedMaxPhotoDimensions
+      let pixels = { (d: CMVideoDimensions) in Int64(d.width) * Int64(d.height) }
+      if let chosen = sizes.filter({ pixels($0) <= 12_300_000 }).max(by: { pixels($0) < pixels($1) })
+        ?? sizes.min(by: { pixels($0) < pixels($1) })
       {
-        capturePhotoOutput.maxPhotoDimensions = maxSupportedDimensions
+        capturePhotoOutput.maxPhotoDimensions = chosen
       }
     } else {
       capturePhotoOutput.isHighResolutionCaptureEnabled = true
@@ -1405,13 +1411,40 @@ final class DefaultCamera: NSObject, Camera {
     // Must lock base address before accessing the pixel data
     CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
 
-    let imageWidth = CVPixelBufferGetWidth(pixelBuffer)
-    let imageHeight = CVPixelBufferGetHeight(pixelBuffer)
+    var imageWidth = CVPixelBufferGetWidth(pixelBuffer)
+    var imageHeight = CVPixelBufferGetHeight(pixelBuffer)
 
     var planes: [PlatformCameraImagePlane] = []
 
     let isPlanar = CVPixelBufferIsPlanar(pixelBuffer)
     let planeCount = isPlanar ? CVPixelBufferGetPlaneCount(pixelBuffer) : 1
+
+    // CardKeep patch: a full-size frame (12 MP at the max preset, ~18 MB) was copied to Dart up
+    // to 30 times a second on the main thread, which made the live outline lag. The app asks for
+    // a smaller long edge (`CardKeepStreamLongEdge` in UserDefaults, 0 = full size) and NV12
+    // frames are scaled down here with vImage before they are sent.
+    let longEdge = UserDefaults.standard.integer(forKey: "CardKeepStreamLongEdge")
+    if isPlanar, planeCount == 2, longEdge > 0, max(imageWidth, imageHeight) > longEdge,
+      let scaled = Self.scaledNV12(pixelBuffer, longEdge: longEdge)
+    {
+      CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly)
+      imageWidth = scaled.width
+      imageHeight = scaled.height
+      planes = scaled.planes
+      let imageBuffer = PlatformCameraImageData(
+        formatCode: Int64(videoFormat),
+        width: Int64(imageWidth),
+        height: Int64(imageHeight),
+        planes: planes,
+        lensAperture: Double(captureDevice.lensAperture),
+        sensorExposureTimeNanoseconds: Int64(captureDevice.exposureDuration.seconds * 1_000_000_000),
+        sensorSensitivity: Double(captureDevice.iso)
+      )
+      DispatchQueue.main.async {
+        eventSink.success(imageBuffer)
+      }
+      return
+    }
 
     for i in 0..<planeCount {
       let planeAddress: UnsafeMutableRawPointer?
@@ -1460,6 +1493,53 @@ final class DefaultCamera: NSObject, Camera {
     DispatchQueue.main.async {
       eventSink.success(imageBuffer)
     }
+  }
+
+  /// CardKeep patch: an NV12 buffer (locked by the caller) scaled so its long edge is
+  /// `longEdge`, as two planes: Y, then interleaved CbCr at half size. Nil if vImage fails.
+  private static func scaledNV12(_ buffer: CVPixelBuffer, longEdge: Int)
+    -> (width: Int, height: Int, planes: [PlatformCameraImagePlane])?
+  {
+    let w = CVPixelBufferGetWidth(buffer), h = CVPixelBufferGetHeight(buffer)
+    let scale = Double(longEdge) / Double(max(w, h))
+    let dw = max(2, Int((Double(w) * scale).rounded()) & ~1)
+    let dh = max(2, Int((Double(h) * scale).rounded()) & ~1)
+    guard let yBase = CVPixelBufferGetBaseAddressOfPlane(buffer, 0),
+      let uvBase = CVPixelBufferGetBaseAddressOfPlane(buffer, 1)
+    else { return nil }
+    var ySrc = vImage_Buffer(
+      data: yBase, height: vImagePixelCount(CVPixelBufferGetHeightOfPlane(buffer, 0)),
+      width: vImagePixelCount(CVPixelBufferGetWidthOfPlane(buffer, 0)),
+      rowBytes: CVPixelBufferGetBytesPerRowOfPlane(buffer, 0))
+    var uvSrc = vImage_Buffer(
+      data: uvBase, height: vImagePixelCount(CVPixelBufferGetHeightOfPlane(buffer, 1)),
+      width: vImagePixelCount(CVPixelBufferGetWidthOfPlane(buffer, 1)),
+      rowBytes: CVPixelBufferGetBytesPerRowOfPlane(buffer, 1))
+    var y = Data(count: dw * dh)
+    var uv = Data(count: dw * (dh / 2))
+    var ok = true
+    y.withUnsafeMutableBytes { p in
+      var dst = vImage_Buffer(
+        data: p.baseAddress, height: vImagePixelCount(dh), width: vImagePixelCount(dw), rowBytes: dw)
+      ok = ok && vImageScale_Planar8(&ySrc, &dst, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+    }
+    uv.withUnsafeMutableBytes { p in
+      var dst = vImage_Buffer(
+        data: p.baseAddress, height: vImagePixelCount(dh / 2), width: vImagePixelCount(dw / 2), rowBytes: dw)
+      ok = ok && vImageScale_CbCr8(&uvSrc, &dst, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+    }
+    guard ok else { return nil }
+    return (
+      dw, dh,
+      [
+        PlatformCameraImagePlane(
+          bytes: FlutterStandardTypedData(bytes: y), bytesPerRow: Int64(dw), width: Int64(dw),
+          height: Int64(dh)),
+        PlatformCameraImagePlane(
+          bytes: FlutterStandardTypedData(bytes: uv), bytesPerRow: Int64(dw), width: Int64(dw / 2),
+          height: Int64(dh / 2)),
+      ]
+    )
   }
 
   private func copySampleBufferWithAdjustedTime(_ sample: CMSampleBuffer, by offset: CMTime)

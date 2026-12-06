@@ -22,6 +22,12 @@ public class CardkeepIosCameraPlugin: NSObject, FlutterPlugin {
       result(Self.preferredBackCamera())
       return
     }
+    if call.method == "setStreamLongEdge" {
+      // Read by the patched camera_avfoundation for every preview frame it sends.
+      UserDefaults.standard.set(args["longEdge"] as? Int ?? 0, forKey: "CardKeepStreamLongEdge")
+      result(nil)
+      return
+    }
     guard let id = args["deviceId"] as? String, let device = AVCaptureDevice(uniqueID: id) else {
       result(FlutterError(code: "no_device", message: "No camera with that id", details: nil))
       return

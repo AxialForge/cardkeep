@@ -17,7 +17,15 @@ import 'review_panel.dart';
 class CardReadingReveal extends ConsumerStatefulWidget {
   final ScannedSide side;
   final double height;
-  const CardReadingReveal({super.key, required this.side, this.height = 200});
+
+  /// When set, the card is shown with this long side whatever the photo was
+  /// (the capture review: every card the same size). [height] is then unused.
+  final double? long;
+
+  /// The rectified image's size when already known, so the box never jumps.
+  final Size? imageSize;
+
+  const CardReadingReveal({super.key, required this.side, this.height = 200, this.long, this.imageSize});
 
   @override
   ConsumerState<CardReadingReveal> createState() => _CardReadingRevealState();
@@ -26,7 +34,7 @@ class CardReadingReveal extends ConsumerStatefulWidget {
 class _CardReadingRevealState extends ConsumerState<CardReadingReveal> with SingleTickerProviderStateMixin {
   static const sweep = 0.45; // fraction of the animation spent sweeping
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
-  Size? _size;
+  late Size? _size = widget.imageSize;
 
   @override
   void initState() {
@@ -61,7 +69,19 @@ class _CardReadingRevealState extends ConsumerState<CardReadingReveal> with Sing
         : Image.memory(widget.side.thumb, fit: BoxFit.fill, semanticLabel: 'Captured card');
     final size = _size;
     final lines = widget.side.ocr?.lines ?? const <OcrLine>[];
+    final long = widget.long;
     if (size == null || lines.isEmpty) {
+      if (long != null) {
+        return SizedBox.fromSize(
+          size: cardBox(long, size == null ? cardAspectUs : size.width / size.height),
+          child: ClipRRect(
+            borderRadius: cardRadius(long),
+            child: hasFile
+                ? Image.file(file, fit: BoxFit.cover, semanticLabel: 'Captured card')
+                : Image.memory(widget.side.thumb, fit: BoxFit.cover, semanticLabel: 'Captured card'),
+          ),
+        );
+      }
       return SizedBox(
         height: widget.height,
         child: ClipRRect(
@@ -86,70 +106,72 @@ class _CardReadingRevealState extends ConsumerState<CardReadingReveal> with Sing
     }
     final qrBoxes = widget.side.qrBoxes;
 
-    return SizedBox(
-      height: widget.height,
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: size.width / size.height,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final sx = box.maxWidth / size.width, sy = box.maxHeight / size.height;
-              Rect rectOf(double l, double t, double w, double h) =>
-                  Rect.fromLTWH(l * sx - 2, t * sy - 2, w * sx + 4, h * sy + 4);
-              final rects = [for (final l in lines) rectOf(l.left, l.top, l.width, l.height)];
-              final qrRects = [for (final q in qrBoxes) rectOf(q.$1, q.$2, q.$3, q.$4)];
-              final labels = placeLabels(
-                [...rects, ...qrRects],
-                {...labelFor, for (var i = 0; i < qrRects.length; i++) rects.length + i: 'QR'},
-                box.biggest,
-              );
-              return AnimatedBuilder(
-                animation: _c,
-                builder: (context, _) {
-                  final t = _c.value;
-                  final scanY = (t / sweep).clamp(0.0, 1.0) * box.maxHeight;
-                  final reveal = ((t - sweep) / (1 - sweep)).clamp(0.0, 1.0);
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(Tokens.radiusSm),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: image),
-                        for (var i = 0; i < lines.length; i++)
-                          ..._box(rects[i], lines[i], fields[i], scanY, found, reveal, labels[i]),
-                        // QR codes get their own box once the reading is done.
-                        if (reveal > 0)
-                          for (var i = 0; i < qrRects.length; i++)
-                            ..._tagged(qrRects[i], qrColor, reveal, labels[rects.length + i], 'QR'),
-                        if (t < sweep)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: scanY - 18,
-                            height: 20,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Tokens.brandOrange.withValues(alpha: 0),
-                                      Tokens.brandOrange.withValues(alpha: 0.35),
-                                    ],
-                                  ),
-                                  border: const Border(bottom: BorderSide(color: Tokens.brandOrange, width: 2)),
-                                ),
+    Widget frame(Widget card) => long != null
+        ? SizedBox.fromSize(size: cardBox(long, size.width / size.height), child: card)
+        : SizedBox(
+            height: widget.height,
+            child: Center(
+              child: AspectRatio(aspectRatio: size.width / size.height, child: card),
+            ),
+          );
+    return frame(
+      LayoutBuilder(
+        builder: (context, box) {
+          final sx = box.maxWidth / size.width, sy = box.maxHeight / size.height;
+          Rect rectOf(double l, double t, double w, double h) =>
+              Rect.fromLTWH(l * sx - 2, t * sy - 2, w * sx + 4, h * sy + 4);
+          final rects = [for (final l in lines) rectOf(l.left, l.top, l.width, l.height)];
+          final qrRects = [for (final q in qrBoxes) rectOf(q.$1, q.$2, q.$3, q.$4)];
+          final labels = placeLabels(
+            [...rects, ...qrRects],
+            {...labelFor, for (var i = 0; i < qrRects.length; i++) rects.length + i: 'QR'},
+            box.biggest,
+          );
+          return AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final t = _c.value;
+              final scanY = (t / sweep).clamp(0.0, 1.0) * box.maxHeight;
+              final reveal = ((t - sweep) / (1 - sweep)).clamp(0.0, 1.0);
+              return ClipRRect(
+                borderRadius: long != null ? cardRadius(long) : BorderRadius.circular(Tokens.radiusSm),
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: image),
+                    for (var i = 0; i < lines.length; i++)
+                      ..._box(rects[i], lines[i], fields[i], scanY, found, reveal, labels[i]),
+                    // QR codes get their own box once the reading is done.
+                    if (reveal > 0)
+                      for (var i = 0; i < qrRects.length; i++)
+                        ..._tagged(qrRects[i], qrColor, reveal, labels[rects.length + i], 'QR'),
+                    if (t < sweep)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: scanY - 18,
+                        height: 20,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Tokens.brandOrange.withValues(alpha: 0),
+                                  Tokens.brandOrange.withValues(alpha: 0.35),
+                                ],
                               ),
+                              border: const Border(bottom: BorderSide(color: Tokens.brandOrange, width: 2)),
                             ),
                           ),
-                      ],
-                    ),
-                  );
-                },
+                        ),
+                      ),
+                  ],
+                ),
               );
             },
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -204,6 +226,16 @@ class _CardReadingRevealState extends ConsumerState<CardReadingReveal> with Sing
     ];
   }
 }
+
+/// Long / short side of a US business card (3.5 x 2 in), the default card shape.
+const cardAspectUs = 1.75;
+
+/// The box a card is shown in with long side [long]: [aspect] is the card
+/// image's width / height, so a portrait card stands up at the same size.
+Size cardBox(double long, double aspect) => aspect >= 1 ? Size(long, long / aspect) : Size(long * aspect, long);
+
+/// A real card's corner rounding (about 3 mm on 89 mm) at this size.
+BorderRadius cardRadius(double long) => BorderRadius.circular(long * 0.035);
 
 /// Colour of the box round a QR code.
 const qrColor = Color(0xFF6A4C93);
