@@ -11,6 +11,7 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		14A9C5671FA9D91909A74074 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEC5BCA16CBB6B4572346EC /* HomeWidgets.swift */; };
 		1B90C5A7D3A81D9E6F95C139 /* FollowUpsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A492B58036B8F1FABFA75B3F /* FollowUpsWidget.swift */; };
+		263531641A8FDADA89E25A0B /* OpenScannerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6ED7EB46693EE885BFFFEF4 /* OpenScannerIntent.swift */; };
 		321411A71213EC3E27B0D1C9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		34A0636ACB86E8B1918A912A /* CardKeepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD772EC71A82660814B56224 /* CardKeepWidget.swift */; };
@@ -24,6 +25,7 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		9B75225E6F929537A506E2B3 /* OpenScannerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6ED7EB46693EE885BFFFEF4 /* OpenScannerIntent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +104,7 @@
 		D214157F9EB6EF21832B55A9 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		DB9BC2410EEE69A029C2A7E3 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		E6ED7EB46693EE885BFFFEF4 /* OpenScannerIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OpenScannerIntent.swift; sourceTree = "<group>"; };
 		FF5B81AC87CC19449C60090A /* AppLinks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLinks.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -150,6 +153,15 @@
 			path = RunnerTests;
 			sourceTree = "<group>";
 		};
+		7362DA3A0E93DE325257D10F /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				E6ED7EB46693EE885BFFFEF4 /* OpenScannerIntent.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		859D86787528F2B82B80D4F0 /* CardKeepWidget */ = {
 			isa = PBXGroup;
 			children = (
@@ -185,6 +197,7 @@
 				9BC2C08530CCC995BC45C4AA /* Pods */,
 				B552504B0E7465D93393BD56 /* Frameworks */,
 				859D86787528F2B82B80D4F0 /* CardKeepWidget */,
+				7362DA3A0E93DE325257D10F /* Shared */,
 			);
 			sourceTree = "<group>";
 		};
@@ -504,6 +517,7 @@
 			files = (
 				34A0636ACB86E8B1918A912A /* CardKeepWidget.swift in Sources */,
 				1B90C5A7D3A81D9E6F95C139 /* FollowUpsWidget.swift in Sources */,
+				263531641A8FDADA89E25A0B /* OpenScannerIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -516,6 +530,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				85CF416C895EFE8CCF87E99E /* AppLinks.swift in Sources */,
 				14A9C5671FA9D91909A74074 /* HomeWidgets.swift in Sources */,
+				9B75225E6F929537A506E2B3 /* OpenScannerIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -116,6 +116,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _mode = _Mode.values.where((m) => m.name == widget.mode).firstOrNull ?? _Mode.single;
+    // Sweep is a beta (Settings): opened by a link or an old shortcut while off, One card instead.
+    if (_mode == _Mode.sweep && !(ref.read(sweepBetaProvider).value ?? false)) _mode = _Mode.single;
     // App lock: no camera behind the lock screen. A widget, Control Center or
     // the Action button can open the scanner while CardKeep is locked; the
     // camera starts once it is unlocked.
@@ -1204,8 +1206,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                         );
                       },
                     )
-                  else
-                    CustomPaint(painter: _OutlinePainter(_live, _shown, _frameSize, _mode == _Mode.pile)),
+                  else if (_mode == _Mode.pile)
+                    // Only Pile outlines cards live (several on a table). One card and Batch
+                    // still find the card for the hints and auto-capture, but the outline is
+                    // drawn once, in the animation after the photo.
+                    CustomPaint(painter: _OutlinePainter(_live, _shown, _frameSize, true)),
                 ],
               ),
             ),
@@ -1237,6 +1242,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                     id: 'scan.modes',
                     child: _ModeSwitch(
                       mode: _mode,
+                      sweep: _mode == _Mode.sweep || (ref.watch(sweepBetaProvider).value ?? false),
                       onChanged: _awaitingBackOf != null
                           ? null
                           : (m) {
@@ -1478,7 +1484,10 @@ enum _Mode { single, batch, pile, sweep }
 class _ModeSwitch extends StatelessWidget {
   final _Mode mode;
   final ValueChanged<_Mode>? onChanged;
-  const _ModeSwitch({required this.mode, required this.onChanged});
+
+  /// Sweep is shown only with the beta switched on in Settings.
+  final bool sweep;
+  const _ModeSwitch({required this.mode, required this.onChanged, this.sweep = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1515,7 +1524,7 @@ class _ModeSwitch extends StatelessWidget {
           seg('One card', _Mode.single),
           seg('Batch', _Mode.batch),
           seg('Pile', _Mode.pile),
-          seg('Sweep', _Mode.sweep),
+          if (sweep) seg('Sweep', _Mode.sweep),
         ],
       ),
     );

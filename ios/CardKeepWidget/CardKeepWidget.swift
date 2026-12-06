@@ -142,17 +142,6 @@ struct ScanWidget: Widget {
   }
 }
 
-/// Opens CardKeep's camera for one card (runs in the extension, then hands iOS the link).
-@available(iOS 18.0, *)
-struct OpenScannerIntent: AppIntent {
-  static let title: LocalizedStringResource = "Scan a card"
-  static let description = IntentDescription("Opens CardKeep's camera for one card.")
-
-  func perform() async throws -> some IntentResult & OpensIntent {
-    .result(opensIntent: OpenURLIntent(Links.single))
-  }
-}
-
 /// Control Center, the Lock Screen's controls and the Action button (iOS 18): one press opens
 /// the camera for one card.
 @available(iOS 18.0, *)

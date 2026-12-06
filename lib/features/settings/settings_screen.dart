@@ -306,6 +306,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                   ],
+                  if (PlatformInfo.canScan) ...[
+                    _heading('Beta'),
+                    Panel(
+                      padding: EdgeInsets.zero,
+                      child: SwitchListTile(
+                        value: ref.watch(sweepBetaProvider).value ?? false,
+                        activeThumbColor: Tokens.brass,
+                        onChanged: settings.setSweepBeta,
+                        title: Text('Sweep scanning', style: AppText.body),
+                        subtitle: Text(
+                          'Adds Sweep to the scanner: move slowly over cards spread on a table and each is read as it passes. Still being refined.',
+                          style: AppText.secondary,
+                        ),
+                      ),
+                    ),
+                  ],
                   _heading('Help'),
                   CoachTarget(
                     id: 'settings.help',

@@ -56,6 +56,7 @@ final contactFilterProvider = NotifierProvider<ContactFilterNotifier, ContactFil
 final sortByFirstProvider = StreamProvider<bool>((ref) => ref.watch(settingsRepoProvider).watchSortByFirst());
 final trackCareerProvider = StreamProvider<bool>((ref) => ref.watch(settingsRepoProvider).watchTrackCareer());
 final hideInRecentsProvider = StreamProvider<bool>((ref) => ref.watch(settingsRepoProvider).watchHideInRecents());
+final sweepBetaProvider = StreamProvider<bool>((ref) => ref.watch(settingsRepoProvider).watchSweepBeta());
 final reminderMinutesProvider = StreamProvider<int>((ref) => ref.watch(settingsRepoProvider).watchReminderMinutes());
 final purgeDaysProvider = StreamProvider<int>((ref) => ref.watch(settingsRepoProvider).watchPurgeDays());
 final backupScheduleProvider = StreamProvider<BackupSchedule>(

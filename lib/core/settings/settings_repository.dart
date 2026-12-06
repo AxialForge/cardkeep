@@ -45,6 +45,7 @@ class SettingsRepository {
   static const _leads = 'lead_ratings';
   static const _autoBackup = 'auto_backup';
   static const _hideRecents = 'hide_in_recents';
+  static const _sweepBeta = 'scan_sweep_beta';
   static const _career = 'track_career'; // read directly by CareerRepository
 
   Stream<String?> _watch(String key) =>
@@ -97,6 +98,10 @@ class SettingsRepository {
   /// Hide CardKeep in recents and block screenshots (MOB-SEC-0004). Off by default.
   Stream<bool> watchHideInRecents() => _watch(_hideRecents).map((v) => v == 'true');
   Future<void> setHideInRecents(bool on) => _set(_hideRecents, '$on');
+
+  /// Sweep (scan a spread of cards in one pass) is a beta, off unless switched on.
+  Stream<bool> watchSweepBeta() => _watch(_sweepBeta).map((v) => v == 'true');
+  Future<void> setSweepBeta(bool on) => _set(_sweepBeta, '$on');
 
   /// Colour palette id (see AppPalette). Null = the default palette.
   Stream<String?> watchTheme() => _watch(_theme);

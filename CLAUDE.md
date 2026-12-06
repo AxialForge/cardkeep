@@ -206,7 +206,13 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   pushes them on top of where the app was. `FlutterDeepLinkingEnabled` stays off on purpose: it would hand any
   URL to go_router and replace the whole stack. The widget target (`ios/CardKeepWidget`) is embedded by the
   Runner phase "Embed Foundation Extensions", which must stay **before** "Thin Binary" or Xcode reports a build
-  cycle. The scanner does not start the camera while App lock covers the app.
+  cycle. The scanner does not start the camera while App lock covers the app. The Control Center control's
+  intent (`ios/Shared/OpenScannerIntent.swift`) is in **both** targets with `openAppWhenRun`, so it runs in the
+  app and hands its link to `AppLinks` through `LinkInbox`; returning an `OpenURLIntent` from the extension did
+  nothing on the phone.
+- **Live outline is Pile only.** One card and Batch still detect (hints, auto-capture) but draw the outline only
+  in the post-photo animation (owner's call, 2026-12-06). Sweep is a beta behind Settings > Beta
+  (`sweepBetaProvider`); a link or shortcut into Sweep while it is off opens One card.
 - **The Follow-ups widget can't read the database** (its own process): the app writes a JSON snapshot
   (`lib/core/platform/home_widgets.dart`, every open follow-up's date plus eight rows by name) through
   `cardkeep/widgets` into the App Group `group.com.axialforge.cardkeep` (both targets' `.entitlements`), and the

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -53,7 +54,13 @@ class LinkLauncher {
     return u == null ? false : open(u);
   }
 
-  Future<bool> map(String address) => open(Uri.parse('geo:0,0?q=${Uri.encodeComponent(address)}'));
+  /// The phone's maps app. iPhone: Apple Maps (a geo: link opened Google Earth
+  /// there, phone test 2026-12-06), by its own maps: scheme, no web address.
+  /// Android: geo:, the default maps app.
+  Future<bool> map(String address) {
+    final q = Uri.encodeComponent(address);
+    return open(Uri.parse(defaultTargetPlatform == TargetPlatform.iOS ? 'maps://?q=$q' : 'geo:0,0?q=$q'));
+  }
 
   /// "Check on web": "{first} {last} {company}" in the chosen search engine.
   Future<bool> webCheck(SearchEngine engine, List<String?> parts) =>

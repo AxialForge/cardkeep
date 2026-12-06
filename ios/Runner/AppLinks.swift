@@ -16,6 +16,12 @@ final class AppLinks: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
     instance.channel = channel
     registrar.addMethodCallDelegate(instance, channel: channel)
     registrar.addSceneDelegate(instance)
+    // The Control Center control's intent (Shared/OpenScannerIntent.swift) runs in the app.
+    LinkInbox.deliver = { [weak instance] link in instance?.receive(link) }
+    if let link = LinkInbox.pending {
+      LinkInbox.pending = nil
+      instance.receive(link)
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
