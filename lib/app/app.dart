@@ -12,6 +12,7 @@ import '../core/contacts/purge.dart';
 import '../core/followups/followups_repository.dart';
 import '../core/followups/reminders.dart';
 import '../core/lock/lock_controller.dart';
+import '../core/platform/home_widgets.dart';
 import '../core/platform/platform_info.dart';
 import '../core/transfer/backup.dart';
 import '../core/update/updater.dart';
@@ -199,6 +200,17 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
     Reminders.sync(open, minutes: minutes).catchError((Object _) {});
   }
 
+  /// iPhone widgets: the follow-ups due, refreshed on every change. Names stay
+  /// off the widget while App lock or Hide in recent apps is on; until both
+  /// settings have loaded nothing is sent, so names never show for a moment.
+  void _syncWidgets() {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    final open = ref.read(openFollowupsProvider).value;
+    final lock = ref.read(appLockProvider), hide = ref.read(hideInRecentsProvider);
+    if (open == null || !lock.hasValue || !hide.hasValue) return;
+    unawaited(HomeWidgets.publishFollowups(open, private: lock.value! || hide.value!));
+  }
+
   bool? _secure;
 
   /// After a restore at start: say how it went (audit MOB-REL-0003).
@@ -307,7 +319,12 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
       _secure = secure;
       WidgetsBinding.instance.addPostFrameCallback((_) => setHideInRecents(secure));
     }
-    ref.listen<AsyncValue<List<FollowupItem>>>(openFollowupsProvider, (_, next) => _syncReminders());
+    ref.listen<AsyncValue<List<FollowupItem>>>(openFollowupsProvider, (_, next) {
+      _syncReminders();
+      _syncWidgets();
+    });
+    ref.listen<AsyncValue<bool>>(appLockProvider, (_, next) => _syncWidgets());
+    ref.listen<AsyncValue<bool>>(hideInRecentsProvider, (_, next) => _syncWidgets());
     ref.listen<AsyncValue<int>>(reminderMinutesProvider, (_, next) => _syncReminders());
     // Rebuilds when the phone switches between light and dark mode.
     final platform = MediaQuery.platformBrightnessOf(context);

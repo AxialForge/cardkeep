@@ -15,5 +15,8 @@ import UIKit
     if let links = engineBridge.pluginRegistry.registrar(forPlugin: "CardKeepAppLinks") {
       AppLinks.register(with: links)
     }
+    if let widgets = engineBridge.pluginRegistry.registrar(forPlugin: "CardKeepHomeWidgets") {
+      HomeWidgets.register(with: widgets)
+    }
   }
 }

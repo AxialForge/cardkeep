@@ -2,20 +2,27 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// CardKeep's widgets: one tap from the Home Screen, the Lock Screen, Control Center or the
-// Action button straight into the camera for one card. They show no contact data (nothing is
-// shared with the extension), only shortcuts into the app.
+// CardKeep's widgets: "Scan a card", one tap from the Home Screen, the Lock Screen, Control
+// Center or the Action button straight into the camera for one card; and Follow-ups
+// (FollowUpsWidget.swift), the only one that shows contact data, from a snapshot the app
+// shares through the App Group.
 
-private enum Brand {
+enum Brand {
   static let charcoal = Color(red: 0x24 / 255, green: 0x23 / 255, blue: 0x1F / 255)
   static let ivory = Color(red: 0xF7 / 255, green: 0xF4 / 255, blue: 0xED / 255)
   static let orange = Color(red: 0xC4 / 255, green: 0x54 / 255, blue: 0x2D / 255)
+  static let background = LinearGradient(
+    colors: [charcoal, Color(red: 0x33 / 255, green: 0x31 / 255, blue: 0x2B / 255)],
+    startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
-private enum Links {
+/// Links into the app; lib/app/app_links.dart decides which screen each opens.
+enum Links {
   static let single = URL(string: "cardkeep:///scan?mode=single")!
   static let batch = URL(string: "cardkeep:///scan?mode=batch")!
   static let photos = URL(string: "cardkeep:///scan?mode=single&pick=1")!
+  static let followUps = URL(string: "cardkeep:///followups")!
+  static func contact(_ id: String) -> URL { URL(string: "cardkeep:///contact/\(id)") ?? followUps }
 }
 
 struct ScanEntry: TimelineEntry {
@@ -127,11 +134,7 @@ struct ScanWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "CardKeepScan", provider: ScanProvider()) { entry in
       ScanWidgetView(entry: entry)
-        .containerBackground(for: .widget) {
-          LinearGradient(
-            colors: [Brand.charcoal, Color(red: 0x33 / 255, green: 0x31 / 255, blue: 0x2B / 255)],
-            startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
+        .containerBackground(for: .widget) { Brand.background }
     }
     .configurationDisplayName("Scan a card")
     .description("Open CardKeep straight to the camera for one card.")
@@ -169,6 +172,7 @@ struct ScanControl: ControlWidget {
 struct CardKeepWidgets: WidgetBundle {
   var body: some Widget {
     ScanWidget()
+    FollowUpsWidget()
     if #available(iOS 18.0, *) {
       ScanControl()
     }

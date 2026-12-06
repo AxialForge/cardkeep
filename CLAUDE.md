@@ -207,6 +207,13 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   URL to go_router and replace the whole stack. The widget target (`ios/CardKeepWidget`) is embedded by the
   Runner phase "Embed Foundation Extensions", which must stay **before** "Thin Binary" or Xcode reports a build
   cycle. The scanner does not start the camera while App lock covers the app.
+- **The Follow-ups widget can't read the database** (its own process): the app writes a JSON snapshot
+  (`lib/core/platform/home_widgets.dart`, every open follow-up's date plus eight rows by name) through
+  `cardkeep/widgets` into the App Group `group.com.axialforge.cardkeep` (both targets' `.entitlements`), and the
+  widget counts "due today" from the dates, so it moves on at midnight without the app. No names, companies or
+  ids go in while App lock or Hide in recent apps is on, and nothing is sent until both settings have loaded.
+  Check the snapshot on the phone: `xcrun devicectl device copy from --domain-type appGroupDataContainer
+  --domain-identifier group.com.axialforge.cardkeep --source Library/Preferences/group.com.axialforge.cardkeep.plist`.
 - **iOS reads cards with Apple Vision** (`packages/cardkeep_apple_vision`); ML Kit is Android only through the
   iOS-less copies in `packages/third_party` (`dependency_overrides`). On iOS ML Kit sent usage logs to Google.
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The

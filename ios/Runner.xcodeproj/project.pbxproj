@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		1109810084770138C2A934FE /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F3ACD157C28BA0A71CEB04E /* Pods_RunnerTests.framework */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		14A9C5671FA9D91909A74074 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEC5BCA16CBB6B4572346EC /* HomeWidgets.swift */; };
+		1B90C5A7D3A81D9E6F95C139 /* FollowUpsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A492B58036B8F1FABFA75B3F /* FollowUpsWidget.swift */; };
 		321411A71213EC3E27B0D1C9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		34A0636ACB86E8B1918A912A /* CardKeepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD772EC71A82660814B56224 /* CardKeepWidget.swift */; };
@@ -70,6 +72,7 @@
 		0F3ACD157C28BA0A71CEB04E /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		1944C14C457ECCFC38D60D7B /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -83,6 +86,7 @@
 		7B0608D71A74FCD5F33D63D5 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		88F17879613500FCD052979E /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		8B81D6F5F2024D64DE60223B /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		8EEC5BCA16CBB6B4572346EC /* HomeWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -90,8 +94,10 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A492B58036B8F1FABFA75B3F /* FollowUpsWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FollowUpsWidget.swift; sourceTree = "<group>"; };
 		A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Widget.xcconfig; sourceTree = "<group>"; };
 		C0BAE79FD5F0F1CDA76ED764 /* CardKeepWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CardKeepWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C45003CA5EDFE5CF34792173 /* CardKeepWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CardKeepWidget.entitlements; sourceTree = "<group>"; };
 		CD772EC71A82660814B56224 /* CardKeepWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CardKeepWidget.swift; sourceTree = "<group>"; };
 		D214157F9EB6EF21832B55A9 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -150,6 +156,8 @@
 				CD772EC71A82660814B56224 /* CardKeepWidget.swift */,
 				7B0608D71A74FCD5F33D63D5 /* Info.plist */,
 				A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */,
+				A492B58036B8F1FABFA75B3F /* FollowUpsWidget.swift */,
+				C45003CA5EDFE5CF34792173 /* CardKeepWidget.entitlements */,
 			);
 			name = CardKeepWidget;
 			path = CardKeepWidget;
@@ -203,6 +211,8 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				FF5B81AC87CC19449C60090A /* AppLinks.swift */,
+				8EEC5BCA16CBB6B4572346EC /* HomeWidgets.swift */,
+				1944C14C457ECCFC38D60D7B /* Runner.entitlements */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -493,6 +503,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				34A0636ACB86E8B1918A912A /* CardKeepWidget.swift in Sources */,
+				1B90C5A7D3A81D9E6F95C139 /* FollowUpsWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -504,6 +515,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				85CF416C895EFE8CCF87E99E /* AppLinks.swift in Sources */,
+				14A9C5671FA9D91909A74074 /* HomeWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -602,6 +614,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = C689QGCV74;
 				ENABLE_BITCODE = NO;
@@ -673,6 +686,7 @@
 			baseConfigurationReference = A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = CardKeepWidget/CardKeepWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = C689QGCV74;
 				INFOPLIST_FILE = CardKeepWidget/Info.plist;
@@ -812,6 +826,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = C689QGCV74;
 				ENABLE_BITCODE = NO;
@@ -835,6 +850,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = C689QGCV74;
 				ENABLE_BITCODE = NO;
@@ -856,6 +872,7 @@
 			baseConfigurationReference = A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = CardKeepWidget/CardKeepWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = C689QGCV74;
 				INFOPLIST_FILE = CardKeepWidget/Info.plist;
@@ -880,6 +897,7 @@
 			baseConfigurationReference = A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = CardKeepWidget/CardKeepWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = C689QGCV74;
 				INFOPLIST_FILE = CardKeepWidget/Info.plist;
