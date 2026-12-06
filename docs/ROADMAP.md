@@ -774,6 +774,13 @@ cloud copy is unreadable, each device keeps its own data.
 **Needs from the owner:** iCloud for Windows on the PC (phase 2); a Google Cloud project and Google's review
 (phase 6).
 
+**Status (2026-12-06):** phases 1-6 coded on `ios-port`. Built and unit-tested (two simulated devices over a memory
+folder, a folder on disk and a fake Drive API; encryption; wipe and start over). On the iPhone: installed, iCloud
+container signed; not yet tried by the owner. Android "Google Drive" and every Google sign-in option wait for the
+Google project (docs/GOOGLE-SETUP.md); Windows uses a Google Drive for desktop or iCloud for Windows folder today.
+Choice 1 (save to Drive, no sign-in) is the existing share sheet / "Save to…" on phones (Drive is offered there),
+and on Windows "Keep a copy of each backup in the cloud" writes into the Drive for desktop folder.
+
 ## M9 Release (1.0.0)
 
 ### S17 Release 1.0

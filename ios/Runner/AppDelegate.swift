@@ -22,5 +22,8 @@ import UserNotifications
     if let widgets = engineBridge.pluginRegistry.registrar(forPlugin: "CardKeepHomeWidgets") {
       HomeWidgets.register(with: widgets)
     }
+    if let cloud = engineBridge.pluginRegistry.registrar(forPlugin: "CardKeepCloudSync") {
+      CloudSync.register(with: cloud)
+    }
   }
 }

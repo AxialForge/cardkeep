@@ -143,7 +143,7 @@ class SyncHostController extends Notifier<SyncHostState> {
       }
       _server = server;
       _events = server.events.listen(_onEvent);
-      state = state.copyWith(phase: SyncHostPhase.ready, peers: await engine.peers());
+      state = state.copyWith(phase: SyncHostPhase.ready, peers: await _wifiPeers(engine));
       if (state.peers.isEmpty) await newCode();
     } on NoNetworkException {
       if (!_gone) state = state.copyWith(phase: SyncHostPhase.noNetwork);
@@ -165,14 +165,14 @@ class SyncHostController extends Notifier<SyncHostState> {
     final engine = await ref.read(syncEngineProvider.future);
     await engine.unpair(peerId);
     await SessionStore(ref.read(databaseProvider)).remove(peerId);
-    state = state.copyWith(peers: await engine.peers(), notice: 'Unpaired. The PC no longer has access.');
+    state = state.copyWith(peers: await _wifiPeers(engine), notice: 'Unpaired. The PC no longer has access.');
     if (state.peers.isEmpty) await newCode();
   }
 
   Future<void> refreshPeers() async {
     final engine = await ref.read(syncEngineProvider.future);
     if (_gone) return;
-    state = state.copyWith(peers: await engine.peers());
+    state = state.copyWith(peers: await _wifiPeers(engine));
   }
 
   void _onEvent(SyncEvent e) {
@@ -201,5 +201,11 @@ class SyncHostController extends Notifier<SyncHostState> {
     }
   }
 }
+
+/// Devices paired over Wi-Fi (the cloud-only ones have their own screen).
+Future<List<SyncPeer>> _wifiPeers(SyncEngine engine) async => [
+  for (final p in await engine.peers())
+    if (!p.cloudOnly) p,
+];
 
 final syncHostProvider = NotifierProvider.autoDispose<SyncHostController, SyncHostState>(SyncHostController.new);

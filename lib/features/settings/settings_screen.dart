@@ -14,6 +14,7 @@ import '../../core/storage/storage_errors.dart';
 import '../about/about_screen.dart' show displayBuildNumber;
 import '../onboarding/coach.dart';
 import '../onboarding/onboarding_providers.dart';
+import '../sync/cloud_sync.dart';
 import '../transfer/transfer_screens.dart';
 import 'app_lock_tiles.dart';
 import 'delete_everything_dialog.dart';
@@ -28,6 +29,7 @@ const settingsSections = [
   'Contacts',
   'Reminders',
   'Privacy',
+  'Sync',
   'Backups',
   'Data',
   'Updates',
@@ -220,6 +222,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                   ],
+                  _heading('Sync'),
+                  const _CloudSyncRow(),
                   _heading('Backups'),
                   Panel(
                     padding: EdgeInsets.zero,
@@ -423,8 +427,12 @@ class _BackupNowState extends ConsumerState<_BackupNow> {
     setState(() => _busy = true);
     try {
       final b = await ref.read(backupsProvider.future);
-      await b.backupNow(appVersion: (await PackageInfo.fromPlatform()).version);
-      if (mounted) showMessage(context, 'Backup made on this phone');
+      final made = await b.backupNow(appVersion: (await PackageInfo.fromPlatform()).version);
+      String? copy;
+      try {
+        copy = await ref.read(cloudSyncProvider.notifier).copyBackup(made);
+      } catch (_) {}
+      if (mounted) showMessage(context, copy == null ? 'Backup made on this phone' : 'Backup made, with a copy in $copy');
     } catch (e) {
       if (mounted) {
         showMessage(
@@ -455,6 +463,32 @@ class _BackupNowState extends ConsumerState<_BackupNow> {
           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.backup_outlined),
       onTap: _busy ? null : _run,
+    );
+  }
+}
+
+/// Settings > Sync: the way into Cloud sync, saying what is on.
+class _CloudSyncRow extends ConsumerWidget {
+  const _CloudSyncRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(cloudSettingsProvider).value;
+    final on = s?.on ?? const <CloudTransport>{};
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(on.isEmpty ? Icons.cloud_off_outlined : Icons.cloud_done_outlined, color: Tokens.brass),
+        title: Text('Cloud sync', style: AppText.body),
+        subtitle: Text(
+          on.isEmpty
+              ? 'Off. iCloud or Google Drive, so your devices stay the same.'
+              : '${on.map((t) => t.title).join(', ')}${s!.encrypt ? ' · encrypted' : ''}',
+          style: AppText.secondary,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/sync/cloud'),
+      ),
     );
   }
 }

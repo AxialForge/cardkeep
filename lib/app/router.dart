@@ -25,6 +25,7 @@ import '../features/scan/queue_screen.dart';
 import '../features/scan/scan_review.dart';
 import '../features/scan/scan_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/sync/cloud_sync_screen.dart';
 import '../features/sync/conflicts_screen.dart';
 import '../features/sync/desktop_sync_screen.dart';
 import '../features/sync/sync_screen.dart';
@@ -99,6 +100,7 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
     GoRoute(path: '/export', builder: (_, _) => const ExportScreen()),
     GoRoute(path: '/sync', builder: (_, _) => PlatformInfo.isDesktop ? const DesktopSyncScreen() : const SyncScreen()),
     GoRoute(path: '/sync/conflicts', builder: (_, _) => const ConflictsScreen()),
+    GoRoute(path: '/sync/cloud', builder: (_, _) => const CloudSyncScreen()),
     GoRoute(
       path: '/import',
       builder: (_, s) => switch (s.extra) {

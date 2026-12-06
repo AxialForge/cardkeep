@@ -47,6 +47,18 @@
 	<string>CardKeep syncs with your own PC over your Wi-Fi. Nothing goes to the internet.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>CardKeep can import card photos you pick from your library.</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.axialforge.cardkeep</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>CardKeep</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

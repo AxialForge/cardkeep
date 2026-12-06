@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:axial_app_kit/axial_app_kit.dart' show ThemeChoice;
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,7 @@ import '../features/onboarding/onboarding_gate.dart';
 import '../features/onboarding/whats_new_sheet.dart';
 import '../features/settings/update_sheet.dart';
 import '../features/shared/sensitive_clipboard.dart';
+import '../features/sync/cloud_sync.dart';
 import '../features/transfer/transfer_screens.dart';
 import '../scan/scan_worker.dart';
 import 'app_links.dart';
@@ -60,6 +62,7 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
       _autoBackup();
       _incomingVcf();
       _appLinks();
+      _cloudSync();
       _restoreMessage();
       _purge();
       _onboarding();
@@ -255,6 +258,11 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
   }
 
   void _openLink(String link) {
+    final uri = Uri.tryParse(link);
+    if (uri != null && uri.scheme.startsWith('com.googleusercontent.apps.')) {
+      oauthRedirects.add(uri);
+      return;
+    }
     final target = appLinkLocation(link);
     if (target == null) return;
     final here = _router.routerDelegate.currentConfiguration.uri.toString();
@@ -274,8 +282,16 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
       final every = (await ref.read(settingsRepoProvider).backupSchedule()).every;
       if (every == null) return;
       final b = await ref.read(backupsProvider.future);
-      await b.autoBackupIfDue(every: every, appVersion: (await PackageInfo.fromPlatform()).version);
+      final made = await b.autoBackupIfDue(every: every, appVersion: (await PackageInfo.fromPlatform()).version);
+      if (made != null) await ref.read(cloudSyncProvider.notifier).copyBackup(made);
     } catch (_) {}
+  }
+
+  /// Cloud sync (S18) runs only once the owner turned a transport on; this
+  /// just starts watching the setting. Not in tests (a live settings query).
+  void _cloudSync() {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    ref.read(cloudSyncProvider.notifier).start();
   }
 
   /// Follow-up reminders (S11): a tap opens the contact, also when the tap

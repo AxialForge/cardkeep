@@ -1,3 +1,9 @@
+import 'dart:async';
+
+/// Google sign-in coming back to the app (`com.googleusercontent.apps.<id>:/oauth2redirect?code=…`).
+/// Only the sign-in screen that is waiting for it listens; it checks the state it sent.
+final oauthRedirects = StreamController<Uri>.broadcast();
+
 /// Links into CardKeep from outside the app on iPhone: the Home Screen and Lock
 /// Screen widgets, the Control Center control (also on the Action button) and the
 /// app icon's quick actions. They arrive as `cardkeep:///scan?mode=single`,

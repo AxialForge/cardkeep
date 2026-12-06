@@ -88,6 +88,10 @@ void main() {
       'schemas.android.com',
       'www.w3.org',
       'localhost',
+      // Google Drive sync and backups (S18): only after the owner signs in with Google in
+      // Settings > Cloud sync, and only in builds with CardKeep's Google project set up.
+      'www.googleapis.com',
+      'oauth2.googleapis.com',
     };
     final unexpected = hosts
         .where((h) => !allowed.contains(h) && !h.endsWith('.') && !h.endsWith('.example') && !h.contains('example.'))

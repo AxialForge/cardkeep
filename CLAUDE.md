@@ -2,14 +2,15 @@
 
 CardKeep is a local-first business card organizer for Android first, then Windows, then iOS. You photograph or
 tap a card, check what was read, and keep the person with their company, role history, events and follow-ups.
-There is no account, no cloud and no background service: the data lives in one SQLite database on the device,
-and the only network use is LAN sync between your own devices and an opt-in link fetch for NFC link cards.
+There is no CardKeep account, server or background service: the data lives in one SQLite database on the device.
+Network use is LAN sync between your own devices, opt-in cloud sync through the owner's own iCloud or Google
+Drive (S18), and an opt-in link fetch for NFC link cards.
 The Dart package is still named `card_organizer`; the product name, app id (`com.axialforge.cardkeep`) and all
 labels are CardKeep.
 
 ## Non-negotiables
 
-- **Nothing leaves the device** unless the user turns it on (LAN sync, "Fetch details from link cards", the update
+- **Nothing leaves the device** unless the user turns it on (LAN sync, cloud sync, "Fetch details from link cards", the update
   check: a manual button plus an opt-in startup check, off by default). On-device OCR only. No analytics, telemetry or crash reporting service.
 - **Every link opens in the default app** via `LinkLauncher` (`url_launcher`, external mode): web, tel, sms,
   mailto, maps. No in-app web view.
@@ -232,7 +233,22 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The
   parser itself is pure Dart and tested on the desktop.
 
+- **Cloud sync (S18)** is one protocol over a `SyncFolder` (`lib/core/sync/cloud/`): `FolderSync` writes one
+  batch of change pages per other device into `outbox/<from>/<to>/`, a `.done` marker last, and acknowledges
+  (moves the watermark) only when the receiver's `.ack` comes back; images go to `blobs/<sha256>`. Backends:
+  iCloud Drive folder and CloudKit (`ios/Runner/CloudSync.swift`, channel `cardkeep/cloud`; container
+  `iCloud.com.axialforge.cardkeep`, files under `Documents/Sync` so iCloud for Windows sees them), a folder on a
+  PC (`DirectoryFolder`), Google Drive REST (`google_drive.dart`, off until docs/GOOGLE-SETUP.md is done).
+  Peers met only through a folder are marked `cert_fingerprint = 'cloud'` and left out of the Wi-Fi screens.
+  Encryption: AES-256-GCM per file (path as AAD) with a PBKDF2-SHA256 key; salt and check in
+  `cardkeep-sync.json`. Switching it on/off or changing the passphrase **wipes** the folder; each device notices the
+  new `folder_id` and sends everything again. The passphrase is kept in `app_settings` and, on Apple devices, in
+  iCloud Keychain (synchronizable generic password). CloudKit records live in the zone `CardKeepSync`; release
+  builds need the schema (record type `SyncFile`: `path` String, `data` Asset) deployed to Production in the
+  CloudKit console.
+
 ## Unverified
 
-ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
+ML Kit per-line confidence on a real phone. Cloud sync on the phone (iCloud Drive, CloudKit, Keychain) and the
+iCloud for Windows folder name `iCloud~com~axialforge~cardkeep`. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
 values to tune with real cards.

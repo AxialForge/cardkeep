@@ -18,6 +18,10 @@ class SyncPeer {
   final DateTime? lastSyncAt;
   final DateTime? pairedAt;
 
+  /// Known only through a cloud folder (iCloud, Google Drive), never paired
+  /// over Wi-Fi: the Wi-Fi screens leave it out.
+  final bool cloudOnly;
+
   const SyncPeer({
     required this.id,
     required this.name,
@@ -26,6 +30,7 @@ class SyncPeer {
     required this.clockOffsetSeconds,
     this.lastSyncAt,
     this.pairedAt,
+    this.cloudOnly = false,
   });
 }
 
@@ -117,6 +122,7 @@ class SyncEngine {
         ? null
         : DateTime.fromMillisecondsSinceEpoch((d['last_sync_at'] as int) * 1000),
     pairedAt: d['paired_at'] == null ? null : DateTime.fromMillisecondsSinceEpoch((d['paired_at'] as int) * 1000),
+    cloudOnly: d['cert_fingerprint'] == 'cloud',
   );
 
   /// Remembers a paired device. [clockOffsetSeconds] is the peer's clock minus
