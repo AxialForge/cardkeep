@@ -1,22 +1,28 @@
 PODS:
   - cardkeep_apple_vision (0.1.0):
     - Flutter
+  - cardkeep_ios_camera (0.1.0):
+    - Flutter
   - Flutter (1.0.0)
 
 DEPENDENCIES:
   - cardkeep_apple_vision (from `.symlinks/plugins/cardkeep_apple_vision/ios`)
+  - cardkeep_ios_camera (from `.symlinks/plugins/cardkeep_ios_camera/ios`)
   - Flutter (from `Flutter`)
 
 EXTERNAL SOURCES:
   cardkeep_apple_vision:
     :path: ".symlinks/plugins/cardkeep_apple_vision/ios"
+  cardkeep_ios_camera:
+    :path: ".symlinks/plugins/cardkeep_ios_camera/ios"
   Flutter:
     :path: Flutter
 
 SPEC CHECKSUMS:
   cardkeep_apple_vision: 1c7bf98a82611519a4a832d9d7f7e3f21b2812f3
+  cardkeep_ios_camera: 23c04e7cea34d09714d27a32a274d929eba25c4b
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
 
-PODFILE CHECKSUM: 6d9c45aee0781897e9c37ec40326ba1b99bda673
+PODFILE CHECKSUM: 82c9defdbc9b72c00f116a37a2391d46a089909c
 
 COCOAPODS: 1.17.0

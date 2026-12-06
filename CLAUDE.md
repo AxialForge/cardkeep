@@ -186,6 +186,11 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   `AudioVideoPermissionStrategy` is missing from the app. Builds from Xcode.app need
   `launchctl setenv PERMISSION_HANDLER_INFO_PLIST <repo>/ios/Runner/Info.plist`. Diagnose with
   `PERMISSION_HANDLER_VERBOSE=1 swift package --manifest-cache none --package-path ios/Flutter/ephemeral/Packages/.packages/permission_handler_apple-* dump-package`.
+- **iPhone main lens can't focus closer than ~20 cm** (Pro models), and the size gate (`Gates.minSizeRatio`) is only
+  met at 11-17 cm with it, so unzoomed shots were blurred. On iOS the scanner zooms for Single/Batch (`cardZoomFor`,
+  `packages/cardkeep_ios_camera` reads `minimumFocusDistance` and field of view), waits for focus before the
+  shutter, and blur holds auto-capture up to `Gates.blurCaptureMs`. The `camera` plugin opens physical lenses only
+  (no automatic macro switching). The lens line (`CardKeep lens: ...`) is printed when the scanner opens.
 - **iOS reads cards with Apple Vision** (`packages/cardkeep_apple_vision`); ML Kit is Android only through the
   iOS-less copies in `packages/third_party` (`dependency_overrides`). On iOS ML Kit sent usage logs to Google.
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The

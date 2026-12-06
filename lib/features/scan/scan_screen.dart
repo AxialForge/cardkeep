@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
+import 'package:cardkeep_ios_camera/cardkeep_ios_camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/storage/storage_errors.dart';
 import '../../scan/card_detector.dart';
+import '../../scan/close_focus.dart';
 import '../../scan/finger_quad.dart';
 import '../../scan/geometry.dart';
 import '../../scan/live_detector_worker.dart';
@@ -75,7 +78,12 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   bool _picking = false; // the photo picker pauses/resumes the app; keep the camera as is
   bool _covered = false; // another screen (review, queue, crop) is on top: camera off
   bool _flash = false; // white shutter flash on a Batch/Pile capture (phone test F40)
-  final _auto = AutoCapture();
+  // On iPhone a blurry card holds the automatic shot longer: the main lens can't focus close.
+  final _auto = AutoCapture(holdForBlur: Platform.isIOS);
+
+  /// iPhone: zoom for one card at a time, so the card fills the frame from beyond the lens's
+  /// closest focus distance (see close_focus.dart). 1 elsewhere and for the table modes.
+  double _cardZoom = 1, _minZoom = 1, _maxZoom = 1;
 
   // Sweep (S14c): cards tracked across preview frames, each captured once.
   final _sweep = SweepTracker();
@@ -262,6 +270,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       );
       await c.initialize();
       await c.setFocusMode(FocusMode.auto);
+      if (Platform.isIOS) await _tuneIosLens(c);
       try {
         _minExposure = await c.getMinExposureOffset();
         _maxExposure = await c.getMaxExposureOffset();
@@ -542,6 +551,47 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     return GrayFrame(out, ow, oh, skin: skin);
   }
 
+  // ------------------------------------------------------------ iPhone lens
+
+  /// Near-range fast focus, then the zoom that keeps the card beyond the closest focus distance.
+  Future<void> _tuneIosLens(CameraController c) async {
+    try {
+      final lens = await IosCardCamera.tuneForCards(c.description.name);
+      _minZoom = await c.getMinZoomLevel();
+      _maxZoom = await c.getMaxZoomLevel();
+      _cardZoom = cardZoomFor(
+        minFocusMm: lens.minFocusMm,
+        fieldOfViewDeg: lens.fieldOfViewDeg,
+        formatWidth: lens.formatWidth,
+        formatHeight: lens.formatHeight,
+        maxZoom: math.min(lens.maxZoom, _maxZoom),
+        nativeZoomFactors: lens.nativeZoomFactors,
+      );
+      debugPrint('CardKeep lens: $lens -> card zoom ${_cardZoom.toStringAsFixed(2)}');
+      await _applyZoom(c);
+    } catch (e) {
+      debugPrint('CardKeep lens tuning failed: $e'); // scanning still works, unzoomed
+    }
+  }
+
+  /// Card zoom for one card at a time; the table modes (pile, sweep) want the whole view.
+  Future<void> _applyZoom([CameraController? cam]) async {
+    final c = cam ?? _cam;
+    if (c == null || !Platform.isIOS || _cardZoom == 1) return;
+    final z = (_mode == _Mode.single || _mode == _Mode.batch ? _cardZoom : 1.0).clamp(_minZoom, _maxZoom);
+    await c.setZoomLevel(z.toDouble()).catchError((Object _) {});
+  }
+
+  /// iPhone: let the lens finish moving before the shutter (it otherwise fires mid-focus).
+  Future<void> _settleFocus(CameraController c) async {
+    if (!Platform.isIOS) return;
+    try {
+      await IosCardCamera.waitForFocus(c.description.name);
+    } catch (_) {
+      // No answer from the lens: take the picture anyway.
+    }
+  }
+
   // ------------------------------------------------------------- capture
 
   Future<void> _capture() async {
@@ -556,6 +606,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       }
       setState(() => _busy = true);
       try {
+        await _settleFocus(c);
         final shot = await c.takePicture();
         // Shutter flash and a clear buzz, so a capture never goes unnoticed (F40).
         setState(() => _flash = true);
@@ -584,6 +635,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       final liveQuad = _smooth.shown, liveFrame = _frameSize;
       final glossy = (_live?.metrics.specular ?? 0) >= Gates.burstSpecular;
       if (c.value.isStreamingImages) await c.stopImageStream();
+      await _settleFocus(c);
       Uint8List bytes;
       if (glossy) {
         // A reflection that hides text in one photo is usually gone in the
@@ -860,6 +912,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             _Mode.batch when _waitForClear => 'Got it. Next card',
             _ => 'Hold steady…',
           }
+        : Platform.isIOS && issues.first == QualityIssue.blurry
+        ? 'Move the phone back a little' // the main lens can't focus closer than ~20 cm
         : issues.first.hint;
     final sweeping = _mode == _Mode.sweep;
     final sweepHint = _sweep.tracks.isEmpty
@@ -938,11 +992,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                       mode: _mode,
                       onChanged: _awaitingBackOf != null
                           ? null
-                          : (m) => setState(() {
-                              _mode = m;
-                              _resetSweep();
-                              _wipe.stop();
-                            }),
+                          : (m) {
+                              setState(() {
+                                _mode = m;
+                                _resetSweep();
+                                _wipe.stop();
+                              });
+                              unawaited(_applyZoom());
+                            },
                     ),
                   ),
                   const Spacer(),

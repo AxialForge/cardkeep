@@ -110,6 +110,23 @@ Dynamic Island, VoiceOver labels.
 | TestFlight | $99/yr | Up to 10,000 testers, 90-day builds |
 | App Store | $99/yr + review | Privacy label is easy: no data collected |
 
+## Camera on iPhone
+
+The scanner uses the Flutter `camera` plugin, which opens **one physical lens** (the main wide camera) with
+continuous autofocus. On Pro iPhones that lens focuses no closer than about 20 cm, and the scanner's size gate
+(card at least half the frame) is only met at 11 to 17 cm: the first iPhone scans were blurred.
+
+| # | What | State |
+| --- | --- | --- |
+| C1 | **Card zoom**: zoom so the card fills the frame from beyond the closest focus distance (Apple's AVCamBarcode approach), snapped to the sensor's full-detail 2x crop when close. Single and Batch only; Pile and Sweep stay wide | Done (`packages/cardkeep_ios_camera`, `lib/scan/close_focus.dart`) |
+| C2 | Near-range, fast (not smooth) autofocus; no face-driven focus | Done |
+| C3 | Wait for the lens to stop moving before every shot (auto and shutter button) | Done |
+| C4 | Blur holds the automatic shot up to 2.5 s on iPhone with "Move the phone back a little"; Android unchanged | Done |
+| C5 | Focus and exposure on the card's centre when the outline locks (`focusPointOfInterest`) | To do |
+| C6 | **Virtual camera with automatic macro switching** (`builtInTripleCamera` / `builtInDualWideCamera`, ultra-wide for close-ups like the Camera app). Needs a native camera (the `camera` plugin offers physical lenses only): see I2/C8 | To do |
+| C7 | Photo quality: `photoQualityPrioritization = .quality` (Deep Fusion / Photonic Engine on text), `maxPhotoDimensions` 24/48 MP on the 2x crop | To do (native camera) |
+| C8 | **Native iOS scanner screen** (AVFoundation + Vision `VNDetectDocumentSegmentationRequest`), replacing the Flutter camera on iPhone: macro switching, focus/exposure on the card, Vision edge detection instead of OpenCV, capture with the **Camera Control button** and volume buttons (`AVCaptureEventInteraction`) | Proposed |
+
 ## iOS-only features worth adding
 
 Ordered by value for a card app.

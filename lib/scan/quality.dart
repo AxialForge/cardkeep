@@ -23,6 +23,9 @@ class Gates {
   static const maxShadow = 225.0; // 1st percentile luminance
   static const minRectifiedLong = 1400; // px
   static const steadyMs = 400; // clean card, steady this long: capture
+  /// Steady this long while only blurry, where blur holds the shot (iPhone): the lens gets time to
+  /// focus and the hint says to move back, but the scanner never waits forever.
+  static const blurCaptureMs = 2500;
   static const softCaptureMs = 900; // steady this long with only soft issues (glare, light): capture anyway, flagged
   static const steadyTolerance = 0.035; // corner movement allowed between frames, fraction of frame width
 }
@@ -109,6 +112,20 @@ class AutoCapture {
 
   /// Feed one analysed frame: its [issues] and whether the outline held still
   /// since the previous frame. Returns true once, when it is time to shoot.
+  /// When true, a blurry card waits [Gates.blurCaptureMs] instead of [Gates.softCaptureMs].
+  /// On for iPhone, whose main lens can't focus close: a shot fired early is unreadable.
+  final bool holdForBlur;
+
+  AutoCapture({this.holdForBlur = false});
+
+  Duration _need(List<QualityIssue> issues) => Duration(
+    milliseconds: holdForBlur && issues.contains(QualityIssue.blurry)
+        ? Gates.blurCaptureMs
+        : issues.isNotEmpty
+        ? Gates.softCaptureMs
+        : Gates.steadyMs,
+  );
+
   bool update({required List<QualityIssue> issues, required bool steady, required DateTime now}) {
     if (_fired) return false;
     final blocked = issues.any((i) => !i.soft);
@@ -119,9 +136,7 @@ class AutoCapture {
     }
     _misses = 0;
     _since ??= now;
-    final held = now.difference(_since!).inMilliseconds;
-    final soft = issues.isNotEmpty;
-    if (held >= (soft ? Gates.softCaptureMs : Gates.steadyMs)) {
+    if (now.difference(_since!) >= _need(issues)) {
       _fired = true;
       return true;
     }

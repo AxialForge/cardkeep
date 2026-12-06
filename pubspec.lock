@@ -175,6 +175,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  cardkeep_ios_camera:
+    dependency: "direct main"
+    description:
+      path: "packages/cardkeep_ios_camera"
+      relative: true
+    source: path
+    version: "0.1.0"
   change_case:
     dependency: transitive
     description:

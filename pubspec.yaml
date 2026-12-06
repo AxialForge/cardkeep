@@ -13,6 +13,8 @@ dependencies:
     path: packages/axial_app_kit
   cardkeep_apple_vision:
     path: packages/cardkeep_apple_vision
+  cardkeep_ios_camera:
+    path: packages/cardkeep_ios_camera
   flutter:
     sdk: flutter
   drift: ^2.35.2
