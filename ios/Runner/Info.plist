@@ -2,16 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSCameraUsageDescription</key>
-	<string>CardKeep uses the camera to photograph business cards. Photos stay on this iPhone.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>CardKeep can import card photos you pick from your library.</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>CardKeep can use Face ID to unlock the app lock.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>CardKeep syncs with your own PC over your Wi-Fi. Nothing goes to the internet.</string>
-	<key>NFCReaderUsageDescription</key>
-	<string>CardKeep reads NFC business cards you tap.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -32,10 +22,31 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.axialforge.cardkeep</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>cardkeep</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NFCReaderUsageDescription</key>
+	<string>CardKeep reads NFC business cards you tap.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>CardKeep uses the camera to photograph business cards. Photos stay on this iPhone.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CardKeep can use Face ID to unlock the app lock.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>CardKeep syncs with your own PC over your Wi-Fi. Nothing goes to the internet.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CardKeep can import card photos you pick from your library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -57,6 +68,69 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>person.text.rectangle</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Opens the camera</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scan a card</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.axialforge.cardkeep.scan</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>link</key>
+				<string>cardkeep:///scan?mode=single</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>rectangle.stack</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Several cards in a row</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Batch scan</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.axialforge.cardkeep.batch</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>link</key>
+				<string>cardkeep:///scan?mode=batch</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>photo.on.rectangle</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Cards you already photographed</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>From photos</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.axialforge.cardkeep.photos</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>link</key>
+				<string>cardkeep:///scan?mode=single&amp;pick=1</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>tray.full</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Cards waiting for a check</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Review queue</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.axialforge.cardkeep.queue</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>link</key>
+				<string>cardkeep:///queue</string>
+			</dict>
+		</dict>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

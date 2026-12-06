@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:axial_app_kit/axial_app_kit.dart' show ThemeChoice;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +26,7 @@ import '../features/settings/update_sheet.dart';
 import '../features/shared/sensitive_clipboard.dart';
 import '../features/transfer/transfer_screens.dart';
 import '../scan/scan_worker.dart';
+import 'app_links.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -55,6 +58,7 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
       _startReminders();
       _autoBackup();
       _incomingVcf();
+      _appLinks();
       _restoreMessage();
       _purge();
       _onboarding();
@@ -222,6 +226,34 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
       final bytes = await _incoming.invokeMethod<Uint8List>('takeVcf');
       if (bytes != null) await _router.push('/import', extra: bytes);
     } catch (_) {}
+  }
+
+  /// iPhone: the widgets, the Control Center control (and Action button) and the
+  /// app icon's quick actions open a screen, on top of where the app was.
+  static const _links = MethodChannel('cardkeep/links');
+  Future<void> _appLinks() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    _links.setMethodCallHandler((call) async {
+      if (call.method == 'open' && call.arguments is String) _openLink(call.arguments as String);
+    });
+    try {
+      final link = await _links.invokeMethod<String>('takeLink');
+      if (link != null) _openLink(link);
+    } catch (_) {}
+  }
+
+  void _openLink(String link) {
+    final target = appLinkLocation(link);
+    if (target == null) return;
+    final here = _router.routerDelegate.currentConfiguration.uri.toString();
+    if (here == target) return; // already there: leave the camera as it is
+    if (target == '/') return _router.go('/');
+    // Already scanning in another mode: switch rather than stack a second camera.
+    if (here.startsWith('/scan?') || here == '/scan') {
+      unawaited(_router.pushReplacement(target));
+    } else {
+      unawaited(_router.push(target));
+    }
   }
 
   /// Weekly backup when due and switched on (S13.10).

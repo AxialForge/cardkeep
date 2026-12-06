@@ -1,0 +1,2 @@
+// The widget shows the same version as the app (from pubspec.yaml via Flutter).
+#include "../Flutter/Generated.xcconfig"

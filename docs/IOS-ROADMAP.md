@@ -143,8 +143,8 @@ Ordered by value for a card app.
 | I3 | **Live Text / DataScanner** (`DataScannerViewController`, iOS 16+) | Point the camera, tap a phone number or email to pick it up live | M |
 | I4 | **Save to iPhone Contacts** (`CNContactViewController`) | One tap "Add to Contacts" with the native sheet; still opt-in, never reads the address book | S |
 | I5 | **Share Extension** | Share a card photo or .vcf from Photos, Mail, AirDrop straight into Review | M |
-| I6 | **Widgets** (WidgetKit) | Home/Lock Screen: "3 follow-ups due", quick Scan button | M |
-| I7 | **Control Center / Action button control** (iOS 18+) | "Scan a card" on the iPhone 18 Pro Max's Action button or Camera Control | S |
+| I6 | **Partly done.** **Widgets** (WidgetKit, `ios/CardKeepWidget`) | Done: "Scan a card" Home Screen widget (small; medium adds Batch and From photos) and Lock Screen widgets (circle, rectangle, inline), opening the camera for one card. Also done: quick actions on the app icon (Scan a card, Batch scan, From photos, Review queue). To do: "3 follow-ups due" (needs an App Group to share counts, nothing else) | M |
+| I7 | **Done.** **Control Center / Action button control** (iOS 18+) | "Scan a card" control for Control Center, the Lock Screen and the Action button (same extension) | S |
 | I8 | **App Intents / Siri / Shortcuts / Spotlight** | "Scan a business card", "Find Jane at Acme"; contacts show in Spotlight | M |
 | I9 | **NameDrop-style handoff via AirDrop** | Share your own card as .vcf by AirDrop | S |
 | I10 | **iCloud Drive backup folder** | Optional backups to the user's own iCloud Drive (still no CardKeep server) | S |

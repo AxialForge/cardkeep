@@ -18,6 +18,7 @@ import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
+import '../../core/lock/lock_controller.dart';
 import '../../core/storage/storage_errors.dart';
 import '../../scan/card_detector.dart';
 import '../../scan/close_focus.dart';
@@ -115,6 +116,21 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _mode = _Mode.values.where((m) => m.name == widget.mode).firstOrNull ?? _Mode.single;
+    // App lock: no camera behind the lock screen. A widget, Control Center or
+    // the Action button can open the scanner while CardKeep is locked; the
+    // camera starts once it is unlocked.
+    ref.listenManual(lockControllerProvider.select((s) => s.locked), (_, locked) {
+      if (!mounted) return;
+      if (locked) {
+        final c = _cam;
+        _cam = null;
+        _stopShutterButtons();
+        _live = null;
+        c?.dispose();
+      } else if (_cam == null && !_covered && !_picking && _flow == null) {
+        _start();
+      }
+    });
     // Batch/Pile feedback once the background reader is done with a capture (F39, F40).
     ScanWorker.onAlreadyCaptured = () {
       if (mounted && !_covered) showMessage(context, 'Already captured: that card is in the review queue');
@@ -251,7 +267,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   }
 
   Future<void> _start() async {
-    if (_starting) return;
+    if (_starting || ref.read(lockControllerProvider).locked) return;
     _starting = true;
     try {
       await _startCamera();
@@ -1202,7 +1218,12 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  _RoundIcon(icon: Icons.close, label: 'Close', onTap: () => context.pop()),
+                  _RoundIcon(
+                    icon: Icons.close,
+                    label: 'Close',
+                    // Opened from a widget at launch, the scanner can be the only screen.
+                    onTap: () => context.canPop() ? context.pop() : context.go('/'),
+                  ),
                   const Spacer(),
                   CoachTarget(
                     id: 'scan.modes',

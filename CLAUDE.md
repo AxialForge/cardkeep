@@ -197,6 +197,13 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   as two planes (NV12). `lib/scan/frame_convert.dart` handles both; turning them again put the live outline on
   its side. On iOS the live outline comes from Apple Vision (`AppleVision.detectCard`, document segmentation)
   and OpenCV measures it (`measureCard`); OpenCV's own search is the fallback and does Pile/Sweep.
+- **iOS links (widgets, Control Center, Action button, app icon quick actions)** arrive as `cardkeep:///scan?mode=single`
+  (three slashes: the path is `/scan`). `ios/Runner/AppLinks.swift` catches them through Flutter's scene delegate
+  hooks and sends them on `cardkeep/links`; `lib/app/app_links.dart` allows only a short list of screens and
+  pushes them on top of where the app was. `FlutterDeepLinkingEnabled` stays off on purpose: it would hand any
+  URL to go_router and replace the whole stack. The widget target (`ios/CardKeepWidget`) is embedded by the
+  Runner phase "Embed Foundation Extensions", which must stay **before** "Thin Binary" or Xcode reports a build
+  cycle. The scanner does not start the camera while App lock covers the app.
 - **iOS reads cards with Apple Vision** (`packages/cardkeep_apple_vision`); ML Kit is Android only through the
   iOS-less copies in `packages/third_party` (`dependency_overrides`). On iOS ML Kit sent usage logs to Google.
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The

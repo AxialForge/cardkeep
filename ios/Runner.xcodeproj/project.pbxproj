@@ -9,12 +9,16 @@
 /* Begin PBXBuildFile section */
 		1109810084770138C2A934FE /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F3ACD157C28BA0A71CEB04E /* Pods_RunnerTests.framework */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		321411A71213EC3E27B0D1C9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		34A0636ACB86E8B1918A912A /* CardKeepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD772EC71A82660814B56224 /* CardKeepWidget.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		5991BFC4D6C46752AFA707C5 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D214157F9EB6EF21832B55A9 /* Pods_Runner.framework */; };
+		72D8CED95F9442C8F7AC33D2 /* CardKeepWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0BAE79FD5F0F1CDA76ED764 /* CardKeepWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		85CF416C895EFE8CCF87E99E /* AppLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5B81AC87CC19449C60090A /* AppLinks.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -28,9 +32,27 @@
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
 		};
+		9849AD176DEF0C1E7C6E98E5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CD7C76D74DF29C546807FD78;
+			remoteInfo = CardKeepWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		36F62916C4933AA26A016934 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				72D8CED95F9442C8F7AC33D2 /* CardKeepWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -58,6 +80,7 @@
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		7B0608D71A74FCD5F33D63D5 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		88F17879613500FCD052979E /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		8B81D6F5F2024D64DE60223B /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
@@ -67,8 +90,13 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Widget.xcconfig; sourceTree = "<group>"; };
+		C0BAE79FD5F0F1CDA76ED764 /* CardKeepWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CardKeepWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CD772EC71A82660814B56224 /* CardKeepWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CardKeepWidget.swift; sourceTree = "<group>"; };
 		D214157F9EB6EF21832B55A9 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		DB9BC2410EEE69A029C2A7E3 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		FF5B81AC87CC19449C60090A /* AppLinks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLinks.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +105,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				1109810084770138C2A934FE /* Pods_RunnerTests.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A4FEE1406681F2B9DC01146 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				321411A71213EC3E27B0D1C9 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -92,12 +128,31 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0F441263C3B0A37DEDB88CC1 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				D7DDCCA0DA2FB5015F338F78 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 			);
 			path = RunnerTests;
+			sourceTree = "<group>";
+		};
+		859D86787528F2B82B80D4F0 /* CardKeepWidget */ = {
+			isa = PBXGroup;
+			children = (
+				CD772EC71A82660814B56224 /* CardKeepWidget.swift */,
+				7B0608D71A74FCD5F33D63D5 /* Info.plist */,
+				A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */,
+			);
+			name = CardKeepWidget;
+			path = CardKeepWidget;
 			sourceTree = "<group>";
 		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
@@ -121,6 +176,7 @@
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				9BC2C08530CCC995BC45C4AA /* Pods */,
 				B552504B0E7465D93393BD56 /* Frameworks */,
+				859D86787528F2B82B80D4F0 /* CardKeepWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -129,6 +185,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				C0BAE79FD5F0F1CDA76ED764 /* CardKeepWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -145,6 +202,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				FF5B81AC87CC19449C60090A /* AppLinks.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -168,6 +226,7 @@
 			children = (
 				D214157F9EB6EF21832B55A9 /* Pods_Runner.framework */,
 				0F3ACD157C28BA0A71CEB04E /* Pods_RunnerTests.framework */,
+				0F441263C3B0A37DEDB88CC1 /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -204,6 +263,7 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				36F62916C4933AA26A016934 /* Embed Foundation Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				D2144FA7A8EA25555F1B8FC2 /* [CP] Embed Pods Frameworks */,
 				C4A7E0A12D9F4B3E00CA4D01 /* Check camera permission */,
@@ -211,6 +271,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				934BAB8D9DEB9F52193DA56F /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -219,6 +280,23 @@
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		CD7C76D74DF29C546807FD78 /* CardKeepWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E63224B095867B0247A8DD9F /* Build configuration list for PBXNativeTarget "CardKeepWidget" */;
+			buildPhases = (
+				4EE36795C95037B3CAA20705 /* Sources */,
+				5A4FEE1406681F2B9DC01146 /* Frameworks */,
+				C2BD11E4CBBAFEE04D767806 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CardKeepWidget;
+			productName = CardKeepWidget;
+			productReference = C0BAE79FD5F0F1CDA76ED764 /* CardKeepWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -258,6 +336,7 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				CD7C76D74DF29C546807FD78 /* CardKeepWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -281,24 +360,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		C4A7E0A12D9F4B3E00CA4D01 /* Check camera permission */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
+		C2BD11E4CBBAFEE04D767806 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
-			inputPaths = (
-			);
-			name = "Check camera permission";
-			outputPaths = (
-			);
 			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# CardKeep: fail the build if the camera permission was compiled out of permission_handler.\n# Under Swift Package Manager the plugin switches permissions on from Info.plist and caches that,\n# so a stale cache (or a build started from Xcode.app) silently ships an app that never asks for\n# the camera. See docs/IOS-ROADMAP.md, Gotchas.\napp=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nfound=0\nfor bin in \"$app/${EXECUTABLE_NAME}\" \"$app/${EXECUTABLE_NAME}.debug.dylib\"; do\n  if [ -f \"$bin\" ] && LC_ALL=C grep -a -q AudioVideoPermissionStrategy \"$bin\"; then found=1; fi\ndone\nif [ \"$found\" != 1 ]; then\n  echo \"error: CardKeep: the camera permission is compiled out of permission_handler, so iOS would never ask for the camera. Clear the stale Swift package cache and rebuild: rm -rf ~/Library/Developer/Xcode/DerivedData/Runner-* build/ios (builds started from Xcode.app also need: launchctl setenv PERMISSION_HANDLER_INFO_PLIST $SRCROOT/Runner/Info.plist).\"\n  exit 1\nfi\n";
 		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
 		20FB679F0234C6B21A90B8D8 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -374,6 +445,21 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
+		C4A7E0A12D9F4B3E00CA4D01 /* Check camera permission */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Check camera permission";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# CardKeep: fail the build if the camera permission was compiled out of permission_handler.\n# Under Swift Package Manager the plugin switches permissions on from Info.plist and caches that,\n# so a stale cache (or a build started from Xcode.app) silently ships an app that never asks for\n# the camera. See docs/IOS-ROADMAP.md, Gotchas.\napp=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nfound=0\nfor bin in \"$app/${EXECUTABLE_NAME}\" \"$app/${EXECUTABLE_NAME}.debug.dylib\"; do\n  if [ -f \"$bin\" ] && LC_ALL=C grep -a -q AudioVideoPermissionStrategy \"$bin\"; then found=1; fi\ndone\nif [ \"$found\" != 1 ]; then\n  echo \"error: CardKeep: the camera permission is compiled out of permission_handler, so iOS would never ask for the camera. Clear the stale Swift package cache and rebuild: rm -rf ~/Library/Developer/Xcode/DerivedData/Runner-* build/ios (builds started from Xcode.app also need: launchctl setenv PERMISSION_HANDLER_INFO_PLIST $SRCROOT/Runner/Info.plist).\"\n  exit 1\nfi\n";
+		};
 		D2144FA7A8EA25555F1B8FC2 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -402,6 +488,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4EE36795C95037B3CAA20705 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34A0636ACB86E8B1918A912A /* CardKeepWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -409,6 +503,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				85CF416C895EFE8CCF87E99E /* AppLinks.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -419,6 +514,12 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		934BAB8D9DEB9F52193DA56F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CardKeepWidget;
+			target = CD7C76D74DF29C546807FD78 /* CardKeepWidget */;
+			targetProxy = 9849AD176DEF0C1E7C6E98E5 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -564,6 +665,31 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = Profile;
+		};
+		6C9C572DD0EF19202A6460A5 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = C689QGCV74;
+				INFOPLIST_FILE = CardKeepWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.axialforge.cardkeep.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Profile;
 		};
@@ -725,6 +851,55 @@
 			};
 			name = Release;
 		};
+		B9D99A28E610BE1A300B386A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = C689QGCV74;
+				INFOPLIST_FILE = CardKeepWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.axialforge.cardkeep.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E3E11E145A3205AF27B04F2E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A5AAD97C32CA9049ECE30A0E /* Widget.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = C689QGCV74;
+				INFOPLIST_FILE = CardKeepWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.axialforge.cardkeep.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -754,6 +929,16 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E63224B095867B0247A8DD9F /* Build configuration list for PBXNativeTarget "CardKeepWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E3E11E145A3205AF27B04F2E /* Release */,
+				B9D99A28E610BE1A300B386A /* Debug */,
+				6C9C572DD0EF19202A6460A5 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

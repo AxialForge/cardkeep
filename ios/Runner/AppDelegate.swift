@@ -12,5 +12,8 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let links = engineBridge.pluginRegistry.registrar(forPlugin: "CardKeepAppLinks") {
+      AppLinks.register(with: links)
+    }
   }
 }
