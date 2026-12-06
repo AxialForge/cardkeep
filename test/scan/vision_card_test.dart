@@ -54,6 +54,38 @@ void main() {
       expect(q!.longSide, closeTo(280, 1));
     });
 
+    test('the whole picture is not a card (Vision says "document" for a blank table)', () {
+      // A 720 x 1280 frame is shaped like a vertical US card, so the shape alone lets it through.
+      expect(pickVisionCard([(corners: box(0, 0, 719, 1279), source: 'document')], width: 720, height: 1280), isNull);
+      expect(pickVisionCard([(corners: box(6, 10, 712, 1270), source: 'document')], width: 720, height: 1280), isNull);
+      // On the phone: along all four edges, one corner 27 px in.
+      expect(
+        pickVisionCard(
+          [
+            (corners: [4, 12, 318, 27, 318, 424, 2, 424], source: 'document'),
+          ],
+          width: 320,
+          height: 426,
+        ),
+        isNull,
+      );
+      final card = pickVisionCard(
+        [(corners: box(0, 0, 719, 1279), source: 'document'), (corners: box(80, 440, 640, 760), source: 'rectangle')],
+        width: 720,
+        height: 1280,
+      );
+      expect(card?.longSide, closeTo(560, 1), reason: 'a real card next to it still counts');
+    });
+
+    test('an outline running off the picture is not shown (texture on the phone)', () {
+      // Card-shaped (1.75) but against the left edge, as Vision outlined fabric.
+      expect(pickVisionCard([(corners: box(2, 150, 202, 264), source: 'document')], width: 320, height: 426), isNull);
+      expect(
+        pickVisionCard([(corners: box(12, 150, 212, 264), source: 'document')], width: 320, height: 426),
+        isNotNull,
+      );
+    });
+
     test('nothing card-shaped: null, so the edge search runs', () {
       expect(pickVisionCard([(corners: box(100, 100, 200, 200), source: 'document')], width: 360, height: 640), isNull);
       expect(pickVisionCard(const [], width: 360, height: 640), isNull);

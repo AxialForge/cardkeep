@@ -13,10 +13,31 @@ void main() {
       reason: 'the box the edge search closed round a photo of a card on fabric (iPhone test)',
     );
     expect(
-      isFrameBorder(Quad([const Pt(73, 609), const Pt(1375, 578), const Pt(1427, 1344), const Pt(42, 1352)]), 1500, 2000),
+      isFrameBorder(
+        Quad([const Pt(73, 609), const Pt(1375, 578), const Pt(1427, 1344), const Pt(42, 1352)]),
+        1500,
+        2000,
+      ),
       isFalse,
       reason: 'the card in that photo',
     );
+  });
+
+  test('live, a blank dark table: outlines along the preview edges are not a card', () {
+    // What Apple Vision and the edge search sent for a 320 x 426 frame (iPhone, 2026-12-06).
+    final vision = Quad([const Pt(4.4, 11.6), const Pt(317.8, 26.6), const Pt(317.8, 424.3), const Pt(2.2, 424.3)]);
+    final edges = Quad([const Pt(130, 2), const Pt(317, 2), const Pt(317, 421), const Pt(122, 372)]);
+    expect(isFrameBorder(vision, 320, 426), isTrue, reason: 'all four sides, a little skewed');
+    expect(isFrameBorder(edges, 320, 426), isTrue, reason: 'top, right and bottom');
+  });
+
+  test('a real card cut off by the picture still counts (one or two sides)', () {
+    final rightEdge = Quad([const Pt(120, 150), const Pt(319, 140), const Pt(319, 280), const Pt(118, 290)]);
+    final corner = Quad([const Pt(160, 260), const Pt(319, 255), const Pt(319, 425), const Pt(150, 425)]);
+    final wide = Quad([const Pt(0, 150), const Pt(319, 150), const Pt(319, 330), const Pt(0, 330)]);
+    expect(isFrameBorder(rightEdge, 320, 426), isFalse);
+    expect(isFrameBorder(corner, 320, 426), isFalse);
+    expect(isFrameBorder(wide, 320, 426), isFalse, reason: 'wider than the view: left and right only');
   });
 
   test('a card on a surface that fills the photo is found, not the photo border', () {

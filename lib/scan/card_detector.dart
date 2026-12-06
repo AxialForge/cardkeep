@@ -156,18 +156,23 @@ Detection _detectMat(cv.Mat gray, {cv.Mat? skin, bool focus = false}) {
   }
 }
 
-/// True when [q] is the picture's own border, not a card: every corner within
-/// 4% of the matching picture corner. On a busy surface (fabric, wood) that
-/// fills the photo the edge search closes a box round the whole picture,
-/// which is big and roughly card-shaped, so it beat the real card (iPhone
-/// test 2026-12-06, a card on dark fabric).
+/// True when [q] runs along the picture's own edges rather than round a card:
+/// it reaches three or all four sides (a corner within 4% of the side). On a
+/// busy surface (fabric, wood) that fills the photo the edge search closes a
+/// box round the whole picture, which is big and roughly card-shaped, so it
+/// beat the real card (iPhone test 2026-12-06, a card on dark fabric). Live, on
+/// a blank dark table, Apple Vision and the edge search both outlined the
+/// preview itself, a little skewed, and said "Card cut off". A real card cut
+/// off by the picture reaches one or two sides, and still counts.
 bool isFrameBorder(Quad q, int width, int height) {
   final tol = math.max(width, height) * 0.04;
-  final frame = [const Pt(0, 0), Pt(width - 1.0, 0), Pt(width - 1.0, height - 1.0), Pt(0, height - 1.0)];
-  for (var i = 0; i < 4; i++) {
-    if (q.corners[i].distanceTo(frame[i]) > tol) return false;
-  }
-  return true;
+  final sides = [
+    q.corners.any((c) => c.x <= tol), // left
+    q.corners.any((c) => c.y <= tol), // top
+    q.corners.any((c) => c.x >= width - 1 - tol), // right
+    q.corners.any((c) => c.y >= height - 1 - tol), // bottom
+  ];
+  return sides.where((s) => s).length >= 3;
 }
 
 /// Card outlines. A second, more sensitive pass (contrast stretched, lower

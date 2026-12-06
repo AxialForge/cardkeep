@@ -196,7 +196,10 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 - **iPhone camera frames arrive upright** (the iOS plugin turns its video output; it still reports sensor 90) and
   as two planes (NV12). `lib/scan/frame_convert.dart` handles both; turning them again put the live outline on
   its side. On iOS the live outline comes from Apple Vision (`AppleVision.detectCard`, document segmentation)
-  and OpenCV measures it (`measureCard`); OpenCV's own search is the fallback and does Pile/Sweep.
+  and OpenCV measures it (`measureCard`); OpenCV's own search is the fallback and does Pile/Sweep. On iPhone the
+  live outline is shown only for a **whole card clear of the frame's edges** (`touchesFrame`, and the fallback
+  only when not cut off or too small): over fabric or a dark table both finders outlined texture running off the
+  picture, or the picture itself, with "Card cut off". `isFrameBorder` (three or more sides) guards stills too.
 - **iOS links (widgets, Control Center, Action button, app icon quick actions)** arrive as `cardkeep:///scan?mode=single`
   (three slashes: the path is `/scan`). `ios/Runner/AppLinks.swift` catches them through Flutter's scene delegate
   hooks and sends them on `cardkeep/links`; `lib/app/app_links.dart` allows only a short list of screens and

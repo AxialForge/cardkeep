@@ -399,7 +399,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             width: frame.width,
             height: frame.height,
           );
-    return card == null ? _liveDetector.detect(frame, focus: true) : _liveDetector.measure(frame, card, focus: true);
+    if (card != null) return _liveDetector.measure(frame, card, focus: true);
+    // Vision saw no card. The edge search is the fallback for a card Vision
+    // missed (a blurry one), but only a whole card big enough to shoot: what it
+    // found cut off by the frame or tiny was texture (fabric, a dark table) on
+    // the phone, an outline wandering over nothing with "Card cut off" or
+    // "Move closer". Vision finds small, far cards by itself.
+    final d = await _liveDetector.detect(frame, focus: true);
+    final whole = !d.metrics.cardCutOff && !d.issues.contains(QualityIssue.tooSmall);
+    return whole ? d : const Detection(null, [], FrameMetrics(cardFound: false));
   }
 
   /// Exposure follows the card: locked once found (so the shot is as bright as
