@@ -13,6 +13,11 @@ import 'followups_repository.dart';
 /// (allowed while idle), so no exact-alarm permission is needed; a reminder
 /// can arrive a few minutes late. The plugin's boot receiver re-schedules after
 /// a reboot, and [sync] re-schedules everything on every app start.
+///
+/// iPhone: the same reminders through iOS notifications. iOS keeps at most 64
+/// scheduled, so only the [iosLimit] soonest are set; the rest follow as the app
+/// re-schedules on each start and change. On a locked iPhone the name shows
+/// only if the user allows previews when locked (iOS hides them by default).
 class Reminders {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
@@ -22,11 +27,24 @@ class Reminders {
   static void Function(String personId)? onOpen;
 
   static bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get _supported => _android || _ios;
+
+  /// iOS keeps 64 scheduled notifications per app; a few spare.
+  static const iosLimit = 60;
 
   static Future<void> init() async {
-    if (_ready || !_android) return;
+    if (_ready || !_supported) return;
     await _plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // Asked later, when the first follow-up is set (requestPermission), not at launch.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
       onDidReceiveNotificationResponse: (r) {
         final id = r.payload;
         if (id != null && id.isNotEmpty) onOpen?.call(id);
@@ -37,17 +55,21 @@ class Reminders {
 
   /// The person whose reminder launched the app, if any (S11.9).
   static Future<String?> launchPerson() async {
-    if (!_android) return null;
+    if (!_supported) return null;
     await init();
     final d = await _plugin.getNotificationAppLaunchDetails();
     if (d?.didNotificationLaunchApp ?? false) return d!.notificationResponse?.payload;
     return null;
   }
 
-  /// Android 13+ asks once (S11.7); returns whether reminders can show.
+  /// Android 13+ and iPhone ask once (S11.7); returns whether reminders can show.
   static Future<bool> requestPermission() async {
-    if (!_android) return false;
+    if (!_supported) return false;
     await init();
+    if (_ios) {
+      final i = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      return await i?.requestPermissions(alert: true, sound: true) ?? false;
+    }
     final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     return await a?.requestNotificationsPermission() ?? false;
   }
@@ -80,6 +102,11 @@ class Reminders {
         (f, now.add(const Duration(minutes: 1))),
   ];
 
+  /// The [limit] reminders due first (iOS schedules at most 64).
+  @visibleForTesting
+  static List<(FollowupItem, DateTime)> soonest(List<(FollowupItem, DateTime)> planned, int limit) =>
+      ([...planned]..sort((a, b) => a.$2.compareTo(b.$2))).take(limit).toList();
+
   /// 08:00, in minutes after midnight.
   static const defaultReminderMinutes = 8 * 60;
 
@@ -105,7 +132,7 @@ class Reminders {
 
   /// Replaces every scheduled reminder with [open].
   static Future<void> sync(List<FollowupItem> open, {DateTime? now, int minutes = defaultReminderMinutes}) async {
-    if (!_android) return;
+    if (!_supported) return;
     await init();
     final t = now ?? DateTime.now();
     // Asked as soon as any follow-up is set, today's included (phone test F31).
@@ -119,7 +146,8 @@ class Reminders {
       for (final l in file.existsSync() ? await file.readAsLines() : const <String>[])
         if (l.endsWith(today)) l,
     };
-    final planned = plan(open, t, caughtUp, minutes: minutes);
+    final all = plan(open, t, caughtUp, minutes: minutes);
+    final planned = _ios ? soonest(all, iosLimit) : all;
     final added = [
       for (final (f, _) in planned)
         if (!remindAt(f.due, minutes).isAfter(t)) _key(f, t),
@@ -152,6 +180,7 @@ class Reminders {
             // On the lock screen only "CardKeep" shows, not who or where (MOB-SEC-0002).
             visibility: NotificationVisibility.private,
           ),
+          iOS: DarwinNotificationDetails(threadIdentifier: 'followups', interruptionLevel: InterruptionLevel.active),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: f.personId,

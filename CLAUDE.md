@@ -220,6 +220,13 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   ids go in while App lock or Hide in recent apps is on, and nothing is sent until both settings have loaded.
   Check the snapshot on the phone: `xcrun devicectl device copy from --domain-type appGroupDataContainer
   --domain-identifier group.com.axialforge.cardkeep --source Library/Preferences/group.com.axialforge.cardkeep.plist`.
+- **iPhone NFC and reminders** (on since 2026-12-06). NFC needs the `com.apple.developer.nfc.readersession.formats`
+  = `TAG` entitlement (`ios/Runner/Runner.entitlements`) and, for Type 4 cards polled as ISO 14443, the NDEF
+  AID `D2760000850101` under `com.apple.developer.nfc.readersession.iso7816.select-identifiers` in Info.plist.
+  iOS reads in its own sheet, one card per session: the Tap screen closes it after each read and offers "Scan
+  another card"; it must not restart on resume (the sheet pauses the app, which would loop). Reminders use
+  `DarwinInitializationSettings` with permission asked at the first follow-up, `AppDelegate` sets the
+  `UNUserNotificationCenter` delegate, and only the 60 soonest are scheduled (iOS keeps 64).
 - **iOS reads cards with Apple Vision** (`packages/cardkeep_apple_vision`); ML Kit is Android only through the
   iOS-less copies in `packages/third_party` (`dependency_overrides`). On iOS ML Kit sent usage logs to Google.
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The

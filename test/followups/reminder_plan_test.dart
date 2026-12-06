@@ -21,4 +21,13 @@ void main() {
   test('overdue from an earlier day: no reminder', () {
     expect(Reminders.plan([item('a', DateTime(2026, 10, 20, 8))], now, {}), isEmpty);
   });
+
+  test('iPhone keeps 64 scheduled: the soonest are set, the rest follow later', () {
+    final open = [for (var i = 100; i > 0; i--) item('p$i', DateTime(2026, 11, 1).add(Duration(days: i)))];
+    final planned = Reminders.plan(open, now, {});
+    final kept = Reminders.soonest(planned, Reminders.iosLimit);
+    expect(kept, hasLength(Reminders.iosLimit));
+    expect(kept.first.$1.personId, 'p1');
+    expect(kept.last.$1.personId, 'p${Reminders.iosLimit}');
+  });
 }

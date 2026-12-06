@@ -152,14 +152,15 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               subtitle: Text('Several cards in one photo'),
             ),
           ),
-          const PopupMenuItem(
-            value: '/scan?mode=sweep',
-            child: ListTile(
-              leading: Icon(Icons.swipe_outlined),
-              title: Text('Sweep across cards'),
-              subtitle: Text('Lay them out, move the phone over'),
+          if (ref.read(sweepBetaProvider).value ?? false)
+            const PopupMenuItem(
+              value: '/scan?mode=sweep',
+              child: ListTile(
+                leading: Icon(Icons.swipe_outlined),
+                title: Text('Sweep across cards'),
+                subtitle: Text('Lay them out, move the phone over'),
+              ),
             ),
-          ),
         ],
         if (PlatformInfo.canTap)
           const PopupMenuItem(

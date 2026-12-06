@@ -36,6 +36,15 @@ void main() {
       expect(PlatformInfo.canSelfUpdate, isTrue);
     });
 
+    test('iPhone: NFC cards and follow-up reminders too, but no self-update (App Store / TestFlight)', () {
+      PlatformInfo.override = AppPlatform.ios;
+      expect(PlatformInfo.canScan, isTrue);
+      expect(PlatformInfo.canTap, isTrue);
+      expect(PlatformInfo.hasPhoneLock, isTrue);
+      expect(PlatformInfo.hasReminders, isTrue);
+      expect(PlatformInfo.canSelfUpdate, isFalse);
+    });
+
     test('the drawer drops Scan and Tap on Windows and renames Sync', () {
       PlatformInfo.override = AppPlatform.windows;
       final labels = destinationsFor(mainDestinations).map((d) => d.label).toList();

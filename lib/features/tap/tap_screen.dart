@@ -21,7 +21,9 @@ import '../events/events_screens.dart';
 import '../shared/sensitive_clipboard.dart';
 import '../tags/tags_screen.dart';
 
-enum _Nfc { checking, unsupported, off, listening }
+/// [ready]: iPhone between reads. iOS reads in its own "Ready to Scan" sheet,
+/// one session at a time, so the screen offers a button to open it again.
+enum _Nfc { checking, unsupported, off, listening, ready }
 
 /// One card read in this session.
 class _Read {
@@ -46,6 +48,8 @@ class _TapScreenState extends ConsumerState<TapScreen> with WidgetsBindingObserv
   final _debounce = TapDebounce();
   bool _sessionOn = false;
   Timer? _watch;
+
+  bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
   void initState() {
@@ -85,7 +89,8 @@ class _TapScreenState extends ConsumerState<TapScreen> with WidgetsBindingObserv
   // Back from NFC settings: check again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed && _state != _Nfc.listening) _start();
+    // iPhone: iOS's scan sheet pauses the app too; it is only reopened by the button.
+    if (s == AppLifecycleState.resumed && _state != _Nfc.listening && !_ios) _start();
     if (s == AppLifecycleState.paused) _stop();
   }
 
@@ -108,6 +113,12 @@ class _TapScreenState extends ConsumerState<TapScreen> with WidgetsBindingObserv
     await NfcManager.instance.startSession(
       pollingOptions: {NfcPollingOption.iso14443, NfcPollingOption.iso15693},
       noPlatformSoundsAndroid: true,
+      alertMessageIos: 'Hold the card near the top of your iPhone',
+      // Cancelled, or iOS's 60 seconds ran out: back to the button.
+      onSessionErrorIos: (_) {
+        _sessionOn = false;
+        if (mounted) setState(() => _state = _Nfc.ready);
+      },
       onDiscovered: _onTag,
     );
   }
@@ -132,6 +143,19 @@ class _TapScreenState extends ConsumerState<TapScreen> with WidgetsBindingObserv
       content = TapUnsupported('Unreadable tag: ${e.message}');
     } catch (_) {
       content = const TapUnsupported('Tag moved away too soon. Hold it still and try again.');
+    }
+    if (_ios) {
+      // iOS reads one card per sheet: close it with the result, then the button reads the next.
+      _sessionOn = false;
+      unawaited(
+        NfcManager.instance
+            .stopSession(
+              alertMessageIos: content is TapUnsupported ? null : 'Card read',
+              errorMessageIos: content is TapUnsupported ? content.why : null,
+            )
+            .catchError((_) {}),
+      );
+      if (mounted) setState(() => _state = _Nfc.ready);
     }
     final uid = defaultTargetPlatform == TargetPlatform.android ? NfcTagAndroid.from(tag)?.id : null;
     if (_debounce.isRepeat(tapKey(uid, content), DateTime.now())) return;
@@ -217,15 +241,43 @@ class _TapScreenState extends ConsumerState<TapScreen> with WidgetsBindingObserv
         ),
       ],
     ),
+    _Nfc.ready => Column(
+      children: [
+        const Icon(Icons.contactless_outlined, size: 72, color: Tokens.brandOrange),
+        const SizedBox(height: 10),
+        Text(
+          _reads.isEmpty ? 'Read an NFC business card' : 'Read another card',
+          style: AppText.heading,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Hold the card near the top of the iPhone, by the camera, until it says the card was read.',
+          style: AppText.secondary,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: _start,
+          icon: const Icon(Icons.contactless_outlined),
+          label: Text(_reads.isEmpty ? 'Scan a card' : 'Scan another card'),
+        ),
+      ],
+    ),
     _Nfc.listening => Column(
       children: [
         const Icon(Icons.contactless_outlined, size: 72, color: Tokens.brandOrange),
         const SizedBox(height: 10),
-        Text('Hold a card to the back of the phone', style: AppText.heading, textAlign: TextAlign.center),
+        Text(
+          _ios ? 'Hold the card near the top of the iPhone' : 'Hold a card to the back of the phone',
+          style: AppText.heading,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 6),
         Text(
-          // Antenna tip (S14.13): on most Android phones it's in the middle of the back, near the camera on some.
-          'The reader is usually in the middle of the back. Keep the card still for a second. You can tap card after card.',
+          // Antenna tip (S14.13): on most Android phones it's in the middle of the back, near the camera on some;
+          // on iPhone at the top edge.
+          _ios ? 'The reader is at the top edge, by the camera. Keep the card still for a second.' : 'The reader is usually in the middle of the back. Keep the card still for a second. You can tap card after card.',
           style: AppText.secondary,
           textAlign: TextAlign.center,
         ),

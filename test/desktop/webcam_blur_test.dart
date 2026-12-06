@@ -131,14 +131,23 @@ void main() {
 
   group('the dialog', () {
     Future<void> show(WidgetTester tester, WebcamScanController c) async {
-      await tester.pumpWidget(MaterialApp(theme: ThemeData(), home: Scaffold(body: WebcamQrDialog(controller: c))));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(),
+          home: Scaffold(body: WebcamQrDialog(controller: c)),
+        ),
+      );
     }
 
     testWidgets('tells you the distance and shows the blurry hint only while it looks blurry', (tester) async {
       AppPalette.current = AppPalette.light;
       var sharp = false;
       final c = WebcamScanController(
-        source: FakeWebcam(frames: [Uint8List.fromList([1])]),
+        source: FakeWebcam(
+          frames: [
+            Uint8List.fromList([1]),
+          ],
+        ),
         onCode: (_) async => null,
         read: (_) async => FrameReading(null, sharp ? 9000 : 10),
         interval: const Duration(milliseconds: 20),
