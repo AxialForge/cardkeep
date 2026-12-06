@@ -62,7 +62,11 @@ class LiveDetectorWorker {
       f.width,
       f.height,
       skin == null ? null : TransferableTypedData.fromList([skin]),
-      card == null ? null : [for (final p in card.corners) ...[p.x, p.y]],
+      card == null
+          ? null
+          : [
+              for (final p in card.corners) ...[p.x, p.y],
+            ],
       focus,
     ));
     return c.future;

@@ -83,7 +83,13 @@ class CameraBuffer {
         sensorOrientation: sensorOrientation,
       );
     }
-    return CameraBuffer(width: width, height: height, y: yp.bytes, yStride: yp.bytesPerRow, sensorOrientation: sensorOrientation);
+    return CameraBuffer(
+      width: width,
+      height: height,
+      y: yp.bytes,
+      yStride: yp.bytesPerRow,
+      sensorOrientation: sensorOrientation,
+    );
   }
 
   /// How far the buffer must turn to stand upright: 0 when it already does

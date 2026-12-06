@@ -12,6 +12,7 @@ class Gates {
   /// 300 px long edge (iPhone only). Set from two shots of one card on an
   /// iPhone 18 Pro Max: out of focus 53 to 66, sharp 133 to 216.
   static const minLiveSharpness = 90.0;
+
   /// Fraction of the card that is one big blown-out area (luminance >= 253,
   /// ignoring specular spots under [glareSpotMin] of the card). It only ever
   /// flags a soft hint: a glossy card under bright lights used to say "Glare,

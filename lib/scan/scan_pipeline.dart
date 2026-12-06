@@ -374,7 +374,8 @@ class ScanPipeline {
 }
 
 ({Uint8List original, List<RectifiedCard> cards, int width, int height}) _processInIsolate(
-  (Uint8List, bool, Quad?, bool, Quad?, ({int dx, int dy, int width, int height})?, ({int width, int height})?, Quad?) a,
+  (Uint8List, bool, Quad?, bool, Quad?, ({int dx, int dy, int width, int height})?, ({int width, int height})?, Quad?)
+  a,
 ) => processStill(
   a.$1,
   allCards: a.$2,
