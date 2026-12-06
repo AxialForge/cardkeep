@@ -39,8 +39,9 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
-    # permission_handler compiles every iOS permission out unless it is switched on here;
-    # without these the camera request returns "denied" and iOS never shows its prompt.
+    # Only used if Flutter falls back to CocoaPods. permission_handler is normally a Swift package,
+    # which switches permissions on from Info.plist instead (see the "Check camera permission" build
+    # phase and the gotcha in CLAUDE.md); these macros do nothing for it then.
     target.build_configurations.each do |config|
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] += [

@@ -177,6 +177,17 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 - **Variable fonts** — Newsreader and Hanken Grotesk are variable TTFs; weight must be set with
   `FontVariation('wght', …)` (see `_t()` in `theme.dart`), `fontWeight` alone renders regular.
 - **csv 8.x dropped `ListToCsvConverter`**; CSV quoting is hand-written (RFC 4180) in `csv_export.dart`.
+- **iOS: the camera prompt never appeared** and Settings had no Camera row, only Cellular Data. `permission_handler`
+  is a Swift package under Flutter 3.47; its manifest switches each permission on from the `NS*UsageDescription`
+  keys in `ios/Runner/Info.plist` and **caches that**. It was first evaluated before the camera text existed, so
+  every build compiled the camera out and `Permission.camera.request()` answered "denied" without asking iOS. The
+  Podfile `PERMISSION_*` macros do nothing for a Swift package. Fix: `rm -rf ~/Library/Developer/Xcode/DerivedData/Runner-* build/ios`
+  after any Info.plist permission change. The Runner build phase **Check camera permission** fails the build if
+  `AudioVideoPermissionStrategy` is missing from the app. Builds from Xcode.app need
+  `launchctl setenv PERMISSION_HANDLER_INFO_PLIST <repo>/ios/Runner/Info.plist`. Diagnose with
+  `PERMISSION_HANDLER_VERBOSE=1 swift package --manifest-cache none --package-path ios/Flutter/ephemeral/Packages/.packages/permission_handler_apple-* dump-package`.
+- **iOS reads cards with Apple Vision** (`packages/cardkeep_apple_vision`); ML Kit is Android only through the
+  iOS-less copies in `packages/third_party` (`dependency_overrides`). On iOS ML Kit sent usage logs to Google.
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The
   parser itself is pure Dart and tested on the desktop.
 

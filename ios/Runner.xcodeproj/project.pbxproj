@@ -206,6 +206,7 @@
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				D2144FA7A8EA25555F1B8FC2 /* [CP] Embed Pods Frameworks */,
+				C4A7E0A12D9F4B3E00CA4D01 /* Check camera permission */,
 			);
 			buildRules = (
 			);
@@ -283,6 +284,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		C4A7E0A12D9F4B3E00CA4D01 /* Check camera permission */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Check camera permission";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# CardKeep: fail the build if the camera permission was compiled out of permission_handler.\n# Under Swift Package Manager the plugin switches permissions on from Info.plist and caches that,\n# so a stale cache (or a build started from Xcode.app) silently ships an app that never asks for\n# the camera. See docs/IOS-ROADMAP.md, Gotchas.\napp=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nfound=0\nfor bin in \"$app/${EXECUTABLE_NAME}\" \"$app/${EXECUTABLE_NAME}.debug.dylib\"; do\n  if [ -f \"$bin\" ] && LC_ALL=C grep -a -q AudioVideoPermissionStrategy \"$bin\"; then found=1; fi\ndone\nif [ \"$found\" != 1 ]; then\n  echo \"error: CardKeep: the camera permission is compiled out of permission_handler, so iOS would never ask for the camera. Clear the stale Swift package cache and rebuild: rm -rf ~/Library/Developer/Xcode/DerivedData/Runner-* build/ios (builds started from Xcode.app also need: launchctl setenv PERMISSION_HANDLER_INFO_PLIST $SRCROOT/Runner/Info.plist).\"\n  exit 1\nfi\n";
+		};
 		20FB679F0234C6B21A90B8D8 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
