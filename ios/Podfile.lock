@@ -20,7 +20,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   cardkeep_apple_vision: 1c7bf98a82611519a4a832d9d7f7e3f21b2812f3
-  cardkeep_ios_camera: 23c04e7cea34d09714d27a32a274d929eba25c4b
+  cardkeep_ios_camera: 1ce10917dee5dc9bbfd6b5d88c7600ec7a222bfe
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
 
 PODFILE CHECKSUM: 82c9defdbc9b72c00f116a37a2391d46a089909c

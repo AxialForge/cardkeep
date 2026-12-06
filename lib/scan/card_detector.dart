@@ -57,21 +57,41 @@ class RectifiedCard {
 const _detectLong = 640; // detection runs on a downscaled copy (deep dive §2.2)
 
 /// Finds card outlines. Pure function: safe to run in an isolate via compute().
-Detection detect(GrayFrame f) {
+/// [focus] also measures how sharp the card is ([FrameMetrics.liveSharpness]).
+Detection detect(GrayFrame f, {bool focus = false}) {
   final gray = cv.Mat.fromVec(cv.VecUChar.fromList(f.bytes), rows: f.height, cols: f.width, type: cv.MatType.CV_8UC1);
   final skinBytes = f.skin;
   final skin = skinBytes == null
       ? null
       : cv.Mat.fromVec(cv.VecUChar.fromList(skinBytes), rows: f.height, cols: f.width, type: cv.MatType.CV_8UC1);
   try {
-    return _detectMat(gray, skin: skin);
+    return _detectMat(gray, skin: skin, focus: focus);
   } finally {
     gray.dispose();
     skin?.dispose();
   }
 }
 
-Detection _detectMat(cv.Mat gray, {cv.Mat? skin}) {
+/// Measures a card whose outline [q] (frame pixels) was found elsewhere: by
+/// Apple Vision on iPhone. Same metrics as [detect], same gates.
+Detection measureCard(GrayFrame f, Quad q, {bool focus = false}) {
+  final gray = cv.Mat.fromVec(cv.VecUChar.fromList(f.bytes), rows: f.height, cols: f.width, type: cv.MatType.CV_8UC1);
+  final scale = _detectLong / math.max(gray.cols, gray.rows);
+  final small = scale < 1
+      ? cv.resize(gray, ((gray.cols * scale).round(), (gray.rows * scale).round()), interpolation: cv.INTER_AREA)
+      : gray.clone();
+  final s = scale < 1 ? scale : 1.0;
+  try {
+    final sq = q.scaled(s);
+    final metrics = _measure(small, sq, (small.cols * small.rows).toDouble(), focus: focus);
+    return Detection(q, [q], metrics);
+  } finally {
+    small.dispose();
+    gray.dispose();
+  }
+}
+
+Detection _detectMat(cv.Mat gray, {cv.Mat? skin, bool focus = false}) {
   final scale = _detectLong / math.max(gray.cols, gray.rows);
   final small = scale < 1
       ? cv.resize(gray, ((gray.cols * scale).round(), (gray.rows * scale).round()), interpolation: cv.INTER_AREA)
@@ -109,7 +129,7 @@ Detection _detectMat(cv.Mat gray, {cv.Mat? skin}) {
     if (best == null) {
       return const Detection(null, [], FrameMetrics(cardFound: false));
     }
-    final metrics = _measure(small, best, frameArea);
+    final metrics = _measure(small, best, frameArea, focus: focus);
     return Detection(best.scaled(1 / s), [for (final q in all) q.scaled(1 / s)], metrics, completed: completed);
   } finally {
     finger?.dispose();
@@ -278,11 +298,34 @@ bool _contains(Quad q, Pt p) {
   return inside;
 }
 
-/// Gate measurements on the card region (deep dive §2.1 table).
-FrameMetrics _measure(cv.Mat small, Quad q, double frameArea) {
+/// Long edge the card is warped to for [FrameMetrics.liveSharpness]: one
+/// size for every frame, so the measure doesn't change with distance.
+const liveSharpnessLong = 300;
+
+/// Variance of the Laplacian over a greyscale card image: how much fine detail
+/// (text edges) it has. Low when out of focus.
+double laplacianVariance(cv.Mat card) {
+  final lap = cv.laplacian(card, cv.MatType.CV_64F);
+  try {
+    final (_, std) = cv.meanStdDev(lap);
+    return std.val1 * std.val1;
+  } finally {
+    lap.dispose();
+  }
+}
+
+/// Gate measurements on the card region (deep dive §2.1 table). [focus] adds
+/// [FrameMetrics.liveSharpness].
+FrameMetrics _measure(cv.Mat small, Quad q, double frameArea, {bool focus = false}) {
   final edge = math.max(small.cols, small.rows) * 0.015;
   final cutOff = q.corners.any((p) => p.x < edge || p.y < edge || p.x > small.cols - edge || p.y > small.rows - edge);
   final card = _warp(small, q, longEdge: math.max(q.longSide.round(), 64));
+  double? sharp;
+  if (focus) {
+    final fixed = _warp(small, q, longEdge: liveSharpnessLong);
+    sharp = laplacianVariance(fixed);
+    fixed.dispose();
+  }
   try {
     final (glare, specular) = _clippedShares(card);
     final (shadow, highlight) = _percentiles(card);
@@ -290,6 +333,7 @@ FrameMetrics _measure(cv.Mat small, Quad q, double frameArea) {
       cardFound: true,
       cardCutOff: cutOff,
       sizeRatio: q.longSide / math.min(small.cols, small.rows),
+      liveSharpness: sharp,
       glare: glare,
       specular: specular,
       highlight: highlight,
@@ -902,7 +946,8 @@ class YuvFrame {
   final Uint8List y, u, v;
   final int width, height, yRowStride, uvRowStride, uvPixelStride;
 
-  /// 90 or 270: how the frame is turned to portrait (as in the live detector).
+  /// How the frame is turned to portrait (as in the live detector): 90 or 270
+  /// (Android), 0 when it already stands upright (iPhone).
   final int sensorOrientation;
   const YuvFrame(
     this.y,
@@ -916,6 +961,15 @@ class YuvFrame {
     required this.sensorOrientation,
   });
 }
+
+/// Maps an upright (portrait) pixel to the camera buffer pixel it comes from.
+/// [turn] 0: the buffer already stands upright (iPhone); 90 / 270: it is the
+/// sensor's landscape image (Android) and is turned as the live detector does.
+(int, int) bufferPixel(int px, int py, {required int turn, required int width, required int height}) => switch (turn) {
+  0 => (px, py),
+  270 => (width - 1 - py, px),
+  _ => (py, height - 1 - px),
+};
 
 /// [q] grown by [f] (0.03 = 3%) about its centre: a hair of margin so the
 /// card's own edge is never cut, without reaching a neighbouring card.
@@ -953,7 +1007,8 @@ Uint8List _warpSweepCrop(cv.Mat m, Quad q) {
 /// [frameWidth] x [frameHeight].
 Uint8List cropYuvForSweep((YuvFrame f, Quad quad, int frameWidth, int frameHeight) a) {
   final (f, quad, fw, fh) = a;
-  final pw = f.height, ph = f.width; // portrait size at full preview resolution
+  final upright = f.sensorOrientation == 0;
+  final pw = upright ? f.width : f.height, ph = upright ? f.height : f.width; // portrait size, full resolution
   final sx = pw / fw, sy = ph / fh;
   final q = Quad([for (final p in quad.corners) Pt(p.x * sx, p.y * sy)]);
   final box = growQuad(q, sweepCropMargin * 2);
@@ -962,13 +1017,11 @@ Uint8List cropYuvForSweep((YuvFrame f, Quad quad, int frameWidth, int frameHeigh
   final x1 = xs.reduce(math.max).ceil().clamp(x0 + 1, pw), y1 = ys.reduce(math.max).ceil().clamp(y0 + 1, ph);
   final ow = x1 - x0, oh = y1 - y0;
   final bgr = Uint8List(ow * oh * 3);
-  final cw = f.sensorOrientation == 270;
   var i = 0;
   for (var py = y0; py < y1; py++) {
     for (var px = x0; px < x1; px++) {
-      // Portrait (px, py) -> sensor (ix, iy), the same turn as the live detector.
-      final ix = cw ? f.width - 1 - py : py;
-      final iy = cw ? px : f.height - 1 - px;
+      // Portrait (px, py) -> buffer (ix, iy), the same turn as the live detector.
+      final (ix, iy) = bufferPixel(px, py, turn: f.sensorOrientation, width: f.width, height: f.height);
       final yy = f.y[iy * f.yRowStride + ix];
       final uvi = (iy >> 1) * f.uvRowStride + (ix >> 1) * f.uvPixelStride;
       final u = f.u[uvi] - 128, v = f.v[uvi] - 128;

@@ -112,20 +112,25 @@ Dynamic Island, VoiceOver labels.
 
 ## Camera on iPhone
 
-The scanner uses the Flutter `camera` plugin, which opens **one physical lens** (the main wide camera) with
-continuous autofocus. On Pro iPhones that lens focuses no closer than about 20 cm, and the scanner's size gate
-(card at least half the frame) is only met at 11 to 17 cm: the first iPhone scans were blurred.
+The scanner uses the Flutter `camera` plugin. Out of the box it opens **one physical lens** (the main wide
+camera); on Pro iPhones that lens focuses no closer than about 20 cm, and the scanner's size gate (card at least
+half the frame) is only met at 11 to 17 cm: the first iPhone scans were blurred. CardKeep now carries a patched
+copy of the plugin's iOS side (`packages/third_party/camera_avfoundation`) and its own helper
+(`packages/cardkeep_ios_camera`).
 
 | # | What | State |
 | --- | --- | --- |
-| C1 | **Card zoom**: zoom so the card fills the frame from beyond the closest focus distance (Apple's AVCamBarcode approach), snapped to the sensor's full-detail 2x crop when close. Single and Batch only; Pile and Sweep stay wide | Done (`packages/cardkeep_ios_camera`, `lib/scan/close_focus.dart`) |
+| C1 | **Card zoom**: zoom so the card fills the frame from beyond the closest focus distance (Apple's AVCamBarcode approach), snapped to the sensor's full-detail 2x crop when close. Single and Batch only; Pile and Sweep use the main lens's whole view | Done (`lib/scan/close_focus.dart`) |
 | C2 | Near-range, fast (not smooth) autofocus; no face-driven focus | Done |
 | C3 | Wait for the lens to stop moving before every shot (auto and shutter button) | Done |
-| C4 | Blur holds the automatic shot up to 2.5 s on iPhone with "Move the phone back a little"; Android unchanged | Done |
+| C4 | **Live focus check**: sharpness of the card in each preview frame (`liveSharpness`, threshold from out-of-focus and sharp shots on the iPhone 18 Pro Max). Blur holds the automatic shot up to 2.5 s; "Move the phone back a little" only when the card is very close. Android unchanged | Done |
 | C5 | Focus and exposure on the card's centre when the outline locks (`focusPointOfInterest`) | To do |
-| C6 | **Virtual camera with automatic macro switching** (`builtInTripleCamera` / `builtInDualWideCamera`, ultra-wide for close-ups like the Camera app). Needs a native camera (the `camera` plugin offers physical lenses only): see I2/C8 | To do |
-| C7 | Photo quality: `photoQualityPrioritization = .quality` (Deep Fusion / Photonic Engine on text), `maxPhotoDimensions` 24/48 MP on the 2x crop | To do (native camera) |
-| C8 | **Native iOS scanner screen** (AVFoundation + Vision `VNDetectDocumentSegmentationRequest`), replacing the Flutter camera on iPhone: macro switching, focus/exposure on the card, Vision edge detection instead of OpenCV, capture with the **Camera Control button** and volume buttons (`AVCaptureEventInteraction`) | Proposed |
+| C6 | **Multi-lens camera with automatic macro switching** (`builtInTripleCamera` / `builtInDualWideCamera`): goes to the ultra wide for close-ups like the Camera app. Zoom counted from the main lens (`zoomBase`) | Done, to verify on the phone (`CardKeep shot: ... lens` log) |
+| C7 | Photo quality: `photoQualityPrioritization = .quality` (full multi-frame processing) on every shot; `maxPhotoDimensions` was already the format's largest | Done |
+| C8 | **Live outline from Apple Vision** (`VNDetectDocumentSegmentationRequest`, rectangles as fallback) on upright frames; OpenCV measures it for the same gates, and stays the fallback and the Pile/Sweep detector. Also fixed: iPhone frames were turned on their side a second time, so the outline was in the wrong place | Done |
+| C9 | **Camera Control and volume buttons take the picture** (`AVCaptureEventInteraction`, iOS 17.2+), only while the scanner's camera is on screen | Done |
+| C10 | Camera Control light-press controls (zoom slider, `AVCaptureControl`, iOS 18) | To do (needs the capture session, i.e. another plugin patch) |
+| C11 | Native iOS scanner screen (AVFoundation end to end) | Not needed for now: C6-C9 brought the native features into the Flutter scanner |
 
 ## iOS-only features worth adding
 
@@ -133,7 +138,7 @@ Ordered by value for a card app.
 
 | # | Feature | Why | Effort |
 | --- | --- | --- | --- |
-| I1 | **Done.** **Apple Vision text recognition** (`VNRecognizeTextRequest`) instead of or alongside ML Kit | On-device, very accurate, no Google pods, ~40 MB smaller app, **fixes the simulator**. Also `VNDetectRectanglesRequest` can find the card edges natively | M |
+| I1 | **Done.** **Apple Vision text recognition** (`VNRecognizeTextRequest`) instead of or alongside ML Kit | On-device, very accurate, no Google pods, ~40 MB smaller app, **fixes the simulator**. Vision also finds the card's edges live (C8) | M |
 | I2 | **VisionKit document camera** (`VNDocumentCameraViewController`) | Apple's own scan sheet with auto edge detection, perspective fix and multi-page: a free "Batch" mode | S |
 | I3 | **Live Text / DataScanner** (`DataScannerViewController`, iOS 16+) | Point the camera, tap a phone number or email to pick it up live | M |
 | I4 | **Save to iPhone Contacts** (`CNContactViewController`) | One tap "Add to Contacts" with the native sheet; still opt-in, never reads the address book | S |

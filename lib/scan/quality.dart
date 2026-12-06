@@ -8,6 +8,10 @@ class Gates {
   /// being cut off: the move-closer / cut-off loop reported on 0.2.0.)
   static const minSizeRatio = 0.5;
   static const minSharpness = 80.0; // variance of Laplacian on the card, 1000 px long edge
+  /// Variance of Laplacian on the card in a live preview frame, warped to a
+  /// 300 px long edge (iPhone only). Set from two shots of one card on an
+  /// iPhone 18 Pro Max: out of focus 53 to 66, sharp 133 to 216.
+  static const minLiveSharpness = 90.0;
   /// Fraction of the card that is one big blown-out area (luminance >= 253,
   /// ignoring specular spots under [glareSpotMin] of the card). It only ever
   /// flags a soft hint: a glossy card under bright lights used to say "Glare,
@@ -35,9 +39,14 @@ class FrameMetrics {
   final bool cardFound;
   final bool cardCutOff; // a corner touches the frame edge
   final double sizeRatio; // see Gates.minSizeRatio
-  /// Null on live preview frames: a downscaled frame can't judge focus, so
-  /// preview uses steadiness and the still is checked for sharpness.
+  /// Sharpness of a still (see [Gates.minSharpness]). Null on live frames.
   final double? sharpness;
+
+  /// Sharpness of the card in a live preview frame (see [Gates.minLiveSharpness]).
+  /// Only measured on iPhone, whose main lens can't focus close: there a shot
+  /// taken out of focus is unreadable, so a blurry card holds the capture.
+  /// Null elsewhere: a small frame judges focus only roughly.
+  final double? liveSharpness;
 
   /// Share of the card that is blown out in big areas (spots under
   /// [Gates.glareSpotMin] ignored): the only glare that flags a hint.
@@ -54,6 +63,7 @@ class FrameMetrics {
     this.cardCutOff = false,
     this.sizeRatio = 0,
     this.sharpness,
+    this.liveSharpness,
     this.glare = 0,
     this.specular = 0,
     this.highlight = 200,
@@ -95,7 +105,9 @@ List<QualityIssue> assess(FrameMetrics m) {
   return [
     if (m.cardCutOff) QualityIssue.cutOff,
     if (m.sizeRatio < Gates.minSizeRatio) QualityIssue.tooSmall,
-    if (m.sharpness != null && m.sharpness! < Gates.minSharpness) QualityIssue.blurry,
+    if ((m.sharpness != null && m.sharpness! < Gates.minSharpness) ||
+        (m.liveSharpness != null && m.liveSharpness! < Gates.minLiveSharpness))
+      QualityIssue.blurry,
     if (m.glare >= Gates.maxGlare) QualityIssue.glare,
     if (m.highlight < Gates.minHighlight) QualityIssue.dark,
     if (m.shadow > Gates.maxShadow) QualityIssue.bright,

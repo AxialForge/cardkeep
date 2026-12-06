@@ -1,4 +1,4 @@
-/// Apple Vision text and QR reading for CardKeep on iPhone.
+/// Apple Vision text, QR and live card-outline reading for CardKeep on iPhone.
 ///
 /// Everything runs on the phone through Apple's Vision framework: no network,
 /// no Google or other third-party SDK. Coordinates are image pixels of the
@@ -57,6 +57,38 @@ class VisionCode {
   );
 }
 
+/// A possible card outline in a live frame.
+class VisionQuad {
+  /// Corners as x, y pairs in frame pixels (origin top left): top left, top
+  /// right, bottom right, bottom left as Vision names them.
+  final List<double> corners;
+  final double confidence;
+
+  /// `document` (Vision's document segmentation) or `rectangle`.
+  final String source;
+
+  const VisionQuad(this.corners, {required this.confidence, required this.source});
+
+  factory VisionQuad._fromMap(Map<Object?, Object?> m) => VisionQuad(
+    [for (final v in m['corners'] as List<Object?>) (v as num).toDouble()],
+    confidence: (m['confidence'] as num).toDouble(),
+    source: m['source'] as String,
+  );
+}
+
+/// What Vision saw in one live frame.
+class VisionCardFrame {
+  final List<VisionQuad> candidates;
+
+  /// Time Vision took, in milliseconds.
+  final double ms;
+
+  /// The previous frame was still in Vision, so this one was skipped.
+  final bool busy;
+
+  const VisionCardFrame(this.candidates, {this.ms = 0, this.busy = false});
+}
+
 class AppleVision {
   AppleVision._();
 
@@ -70,6 +102,23 @@ class AppleVision {
   }) async {
     final raw = await _channel.invokeListMethod<Object?>('recognizeText', {'path': imagePath, 'languages': languages});
     return [for (final m in raw ?? const []) VisionTextLine._fromMap(m as Map<Object?, Object?>)];
+  }
+
+  /// Finds card outlines in an upright greyscale preview frame ([width] x
+  /// [height], one byte per pixel, no row padding). One frame at a time: a
+  /// call made while the last is still running returns `busy` with nothing.
+  static Future<VisionCardFrame> detectCard(Uint8List gray, int width, int height) async {
+    final raw = await _channel.invokeMapMethod<String, Object?>('detectCard', {
+      'bytes': gray,
+      'width': width,
+      'height': height,
+    });
+    if (raw == null) return const VisionCardFrame([]);
+    if (raw['busy'] == true) return const VisionCardFrame([], busy: true);
+    return VisionCardFrame(
+      [for (final m in raw['candidates'] as List<Object?>? ?? const []) VisionQuad._fromMap(m as Map<Object?, Object?>)],
+      ms: (raw['ms'] as num?)?.toDouble() ?? 0,
+    );
   }
 
   /// Finds QR codes in the image at [imagePath].

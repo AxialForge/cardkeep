@@ -99,3 +99,6 @@ dependency_overrides:
     path: packages/third_party/google_mlkit_text_recognition
   google_mlkit_barcode_scanning:
     path: packages/third_party/google_mlkit_barcode_scanning
+  # iPhone camera with the multi-lens (auto macro) back camera and full photo processing; see packages/third_party/README.md.
+  camera_avfoundation:
+    path: packages/third_party/camera_avfoundation

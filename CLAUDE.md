@@ -187,10 +187,16 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   `launchctl setenv PERMISSION_HANDLER_INFO_PLIST <repo>/ios/Runner/Info.plist`. Diagnose with
   `PERMISSION_HANDLER_VERBOSE=1 swift package --manifest-cache none --package-path ios/Flutter/ephemeral/Packages/.packages/permission_handler_apple-* dump-package`.
 - **iPhone main lens can't focus closer than ~20 cm** (Pro models), and the size gate (`Gates.minSizeRatio`) is only
-  met at 11-17 cm with it, so unzoomed shots were blurred. On iOS the scanner zooms for Single/Batch (`cardZoomFor`,
-  `packages/cardkeep_ios_camera` reads `minimumFocusDistance` and field of view), waits for focus before the
-  shutter, and blur holds auto-capture up to `Gates.blurCaptureMs`. The `camera` plugin opens physical lenses only
-  (no automatic macro switching). The lens line (`CardKeep lens: ...`) is printed when the scanner opens.
+  met at 11-17 cm with it, so unzoomed shots were blurred. On iOS the scanner opens the **multi-lens back camera**
+  (`IosCardCamera.preferredBackCamera`; the patched `packages/third_party/camera_avfoundation` lists it), which
+  goes to the ultra wide by itself for close-ups (macro). Its zoom 1 is the ultra wide: every zoom is counted from
+  the main lens (`zoomBase`, 2 on Pro). Single/Batch zoom further (`cardZoomFor`), focus is awaited before the
+  shutter, and live blur (`FrameMetrics.liveSharpness`, iOS only) holds auto-capture up to `Gates.blurCaptureMs`.
+  Logs: `CardKeep lens: ...` when the scanner opens, `CardKeep shot: ... lens ...` per photo.
+- **iPhone camera frames arrive upright** (the iOS plugin turns its video output; it still reports sensor 90) and
+  as two planes (NV12). `lib/scan/frame_convert.dart` handles both; turning them again put the live outline on
+  its side. On iOS the live outline comes from Apple Vision (`AppleVision.detectCard`, document segmentation)
+  and OpenCV measures it (`measureCard`); OpenCV's own search is the fallback and does Pile/Sweep.
 - **iOS reads cards with Apple Vision** (`packages/cardkeep_apple_vision`); ML Kit is Android only through the
   iOS-less copies in `packages/third_party` (`dependency_overrides`). On iOS ML Kit sent usage logs to Google.
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The

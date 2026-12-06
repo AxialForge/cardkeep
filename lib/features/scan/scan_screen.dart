@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
+import 'package:cardkeep_apple_vision/cardkeep_apple_vision.dart';
 import 'package:cardkeep_ios_camera/cardkeep_ios_camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +21,7 @@ import '../../app/widgets.dart';
 import '../../core/storage/storage_errors.dart';
 import '../../scan/card_detector.dart';
 import '../../scan/close_focus.dart';
-import '../../scan/finger_quad.dart';
+import '../../scan/frame_convert.dart';
 import '../../scan/geometry.dart';
 import '../../scan/live_detector_worker.dart';
 import '../../scan/quad_smoother.dart';
@@ -29,6 +30,7 @@ import '../../scan/scan_pipeline.dart';
 import '../../scan/scan_worker.dart';
 import '../../scan/sweep_detector_worker.dart';
 import '../../scan/sweep_tracker.dart';
+import '../../scan/vision_card.dart';
 import '../events/events_screens.dart';
 import '../onboarding/coach.dart';
 import 'scan_review.dart';
@@ -71,6 +73,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   final _smooth = QuadSmoother();
   SmoothedQuad? _shown;
   final _liveDetector = LiveDetectorWorker(); // one isolate for the whole session
+  StreamSubscription<void>? _shutterButtons; // iPhone: Camera Control / volume buttons, while the camera is on
   bool _exposureLocked = false;
   bool _exposureLowered = false; // exposure compensation down while a glossy card reflects
   double _minExposure = 0, _maxExposure = 0;
@@ -83,7 +86,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
 
   /// iPhone: zoom for one card at a time, so the card fills the frame from beyond the lens's
   /// closest focus distance (see close_focus.dart). 1 elsewhere and for the table modes.
-  double _cardZoom = 1, _minZoom = 1, _maxZoom = 1;
+  // iPhone zoom. _cardZoom is relative to the main lens; _zoomBase is the
+  // camera's zoom level for the main lens (2 on a multi-lens camera, whose 1 is
+  // the ultra wide). _minZoom / _maxZoom are the camera's own levels.
+  double _cardZoom = 1, _zoomBase = 1, _minZoom = 1, _maxZoom = 1;
 
   // Sweep (S14c): cards tracked across preview frames, each captured once.
   final _sweep = SweepTracker();
@@ -188,6 +194,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     // A message from the camera (\
     final c = _cam;
     _cam = null;
+    _stopShutterButtons();
     _live = null;
     _busy = false;
     c?.dispose();
@@ -220,6 +227,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     _wipe.dispose();
     _sweepDetector.dispose();
     _liveDetector.dispose();
+    _stopShutterButtons();
     routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _cam?.dispose();
@@ -232,6 +240,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     if (_starting || _picking || _covered) return; // permission dialog, picker, or another screen on top
     if (s == AppLifecycleState.inactive || s == AppLifecycleState.paused) {
       _cam = null;
+      _stopShutterButtons();
       c?.dispose();
     } else if (s == AppLifecycleState.resumed && c == null) {
       _start();
@@ -251,6 +260,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   Future<void> _startCamera() async {
     await _cam?.dispose();
     _cam = null;
+    _stopShutterButtons();
     setState(() => _state = _CamState.starting);
     final status = await Permission.camera.request();
     if (!mounted) return;
@@ -258,7 +268,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     if (!status.isGranted) return setState(() => _state = _CamState.denied);
     try {
       final cams = await availableCameras();
-      final back = cams.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? cams.firstOrNull;
+      // iPhone: the multi-lens back camera, which switches to the ultra wide by
+      // itself when the card is too close for the main lens (macro), as the
+      // Camera app does. Elsewhere, or without one: the first back camera.
+      final multiLens = Platform.isIOS ? await IosCardCamera.preferredBackCamera().catchError((Object _) => null) : null;
+      final back =
+          cams.where((c) => c.name == multiLens).firstOrNull ??
+          cams.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ??
+          cams.firstOrNull;
       if (back == null) return setState(() => _state = _CamState.noCamera);
       // Max resolution so the rectified card reaches 1400 px; frames are
       // subsampled before detection, so preview analysis stays cheap.
@@ -285,6 +302,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
         return;
       }
       _cam = c;
+      _listenShutterButtons();
       await c.startImageStream(_onFrame);
       setState(() => _state = _CamState.ready);
     } on CameraException catch (e) {
@@ -308,17 +326,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     _analysing = true;
     _lastFrame = now;
     final sweeping = _mode == _Mode.sweep;
-    final frame = _portraitGray(img, cam.description.sensorOrientation, withSkin: !sweeping);
-    if (sweeping) return _sweepFrame(frame, _copyYuv(img, cam.description.sensorOrientation));
-    _liveDetector
-        .detect(frame)
+    final buffer = _buffer(img, cam.description.sensorOrientation);
+    final frame = portraitGray(buffer, withSkin: !sweeping);
+    if (sweeping) return _sweepFrame(frame, copyYuv(buffer));
+    final width = frame.width, height = frame.height; // the bytes are handed to the worker
+    (Platform.isIOS && _mode != _Mode.pile ? _visionDetect(frame) : _liveDetector.detect(frame))
         .then((d) {
           if (!mounted || _busy) return;
           final now = DateTime.now();
-          _frameSize = Size(frame.width.toDouble(), frame.height.toDouble());
+          _frameSize = Size(width.toDouble(), height.toDouble());
           // The outline is smoothed across frames and held for ~600 ms when a
           // frame misses the card; steadiness is judged on the smoothed outline.
-          final sm = _smooth.update(d.card, now: now, frameWidth: frame.width.toDouble());
+          final sm = _smooth.update(d.card, now: now, frameWidth: width.toDouble());
           _shown = sm;
           _manageExposure(d, sm);
           // A held frame keeps the last real reading, so the hint and the
@@ -337,6 +356,26 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
         })
         .catchError((Object _) {})
         .whenComplete(() => _analysing = false);
+  }
+
+  /// iPhone: Apple Vision finds the card (document segmentation: it outlines
+  /// the whole card even through a soft frame or a busy table), and the worker
+  /// measures it, focus included, for the same gates as Android. When Vision
+  /// sees nothing shaped like a card, the edge search runs as on Android (it
+  /// also completes an outline a finger hides).
+  Future<Detection> _visionDetect(GrayFrame frame) async {
+    VisionCardFrame? seen;
+    try {
+      seen = await AppleVision.detectCard(frame.bytes, frame.width, frame.height);
+    } catch (e) {
+      if (kDebugMode) debugPrint('Vision card search failed: $e');
+    }
+    final card = seen == null
+        ? null
+        : pickVisionCard([
+            for (final c in seen.candidates) (corners: c.corners, source: c.source),
+          ], width: frame.width, height: frame.height);
+    return card == null ? _liveDetector.detect(frame, focus: true) : _liveDetector.measure(frame, card, focus: true);
   }
 
   /// Exposure follows the card: locked once found (so the shot is as bright as
@@ -501,57 +540,36 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     }
   }
 
-  /// Copies the preview frame's colour planes out of the camera buffer, which
-  /// is reused once this callback returns.
-  static YuvFrame _copyYuv(CameraImage img, int sensorOrientation) {
-    final p = img.planes;
-    return YuvFrame(
-      Uint8List.fromList(p[0].bytes),
-      Uint8List.fromList(p[1].bytes),
-      Uint8List.fromList(p[2].bytes),
-      width: img.width,
-      height: img.height,
-      yRowStride: p[0].bytesPerRow,
-      uvRowStride: p[1].bytesPerRow,
-      uvPixelStride: p[1].bytesPerPixel ?? 1,
-      sensorOrientation: sensorOrientation,
+  /// The plugin's frame as plain planes. iPhone frames arrive upright with two
+  /// planes (NV12); Android's are the sensor's landscape image with three.
+  static CameraBuffer _buffer(CameraImage img, int sensorOrientation) => CameraBuffer.fromPlanes(
+    width: img.width,
+    height: img.height,
+    planes: [for (final p in img.planes) (bytes: p.bytes, bytesPerRow: p.bytesPerRow, bytesPerPixel: p.bytesPerPixel)],
+    sensorOrientation: sensorOrientation,
+  );
+
+  // ------------------------------------------------------------ iPhone lens
+
+  /// The phone's shutter buttons take the picture, as in the Camera app:
+  /// Camera Control (iPhone 16 and later) and the volume buttons. Only while
+  /// the camera is on screen; elsewhere the buttons work as usual.
+  void _listenShutterButtons() {
+    if (!Platform.isIOS || _shutterButtons != null) return;
+    _shutterButtons = IosCardCamera.shutterPresses().listen(
+      (_) {
+        if (_cam == null || _busy || _mode == _Mode.sweep) return; // sweep has no shutter
+        HapticFeedback.mediumImpact();
+        _capture();
+      },
+      onError: (Object e) => debugPrint('Shutter buttons unavailable: $e'),
     );
   }
 
-  /// Y plane -> portrait greyscale, subsampled to ~640 px on the long edge.
-  static GrayFrame _portraitGray(CameraImage img, int sensorOrientation, {bool withSkin = false}) {
-    final y = img.planes.first;
-    final w = img.width, h = img.height, stride = y.bytesPerRow;
-    final step = (w > h ? w : h) ~/ 640 + 1;
-    final ow = h ~/ step, oh = w ~/ step; // rotated to portrait
-    final out = Uint8List(ow * oh);
-    final src = y.bytes;
-    // Colour planes, for the skin mask that lets a finger on the card's edge be
-    // ignored: Cb is the U plane, Cr the V plane, both half size.
-    final colour = withSkin && img.planes.length >= 3;
-    final skin = colour ? Uint8List(ow * oh) : null;
-    final ub = colour ? img.planes[1].bytes : null, vb = colour ? img.planes[2].bytes : null;
-    final uStride = colour ? img.planes[1].bytesPerRow : 0, uPx = colour ? (img.planes[1].bytesPerPixel ?? 1) : 1;
-    final vStride = colour ? img.planes[2].bytesPerRow : 0, vPx = colour ? (img.planes[2].bytesPerPixel ?? 1) : 1;
-    var i = 0;
-    final cw = sensorOrientation == 270;
-    for (var v = 0; v < oh; v++) {
-      for (var u = 0; u < ow; u++) {
-        final sx = cw ? (w - 1 - v * step) : v * step;
-        final sy = cw ? u * step : (h - 1 - u * step);
-        final lum = src[sy * stride + sx];
-        out[i] = lum;
-        if (skin != null && lum >= skinYMin && lum <= skinYMax) {
-          final cb = ub![(sy >> 1) * uStride + (sx >> 1) * uPx], cr = vb![(sy >> 1) * vStride + (sx >> 1) * vPx];
-          if (isSkinYCrCb(lum, cb, cr)) skin[i] = 255;
-        }
-        i++;
-      }
-    }
-    return GrayFrame(out, ow, oh, skin: skin);
+  void _stopShutterButtons() {
+    _shutterButtons?.cancel();
+    _shutterButtons = null;
   }
-
-  // ------------------------------------------------------------ iPhone lens
 
   /// Near-range fast focus, then the zoom that keeps the card beyond the closest focus distance.
   Future<void> _tuneIosLens(CameraController c) async {
@@ -559,12 +577,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       final lens = await IosCardCamera.tuneForCards(c.description.name);
       _minZoom = await c.getMinZoomLevel();
       _maxZoom = await c.getMaxZoomLevel();
+      _zoomBase = lens.zoomBase;
       _cardZoom = cardZoomFor(
         minFocusMm: lens.minFocusMm,
         fieldOfViewDeg: lens.fieldOfViewDeg,
         formatWidth: lens.formatWidth,
         formatHeight: lens.formatHeight,
-        maxZoom: math.min(lens.maxZoom, _maxZoom),
+        maxZoom: math.min(lens.maxZoom, _maxZoom / _zoomBase),
         nativeZoomFactors: lens.nativeZoomFactors,
       );
       debugPrint('CardKeep lens: $lens -> card zoom ${_cardZoom.toStringAsFixed(2)}');
@@ -574,11 +593,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     }
   }
 
-  /// Card zoom for one card at a time; the table modes (pile, sweep) want the whole view.
+  /// Card zoom for one card at a time; the table modes (pile, sweep) want the
+  /// main lens's whole view. On a multi-lens camera both are counted from the
+  /// main lens ([_zoomBase]), never the ultra wide the camera starts on.
   Future<void> _applyZoom([CameraController? cam]) async {
     final c = cam ?? _cam;
-    if (c == null || !Platform.isIOS || _cardZoom == 1) return;
-    final z = (_mode == _Mode.single || _mode == _Mode.batch ? _cardZoom : 1.0).clamp(_minZoom, _maxZoom);
+    if (c == null || !Platform.isIOS || (_cardZoom == 1 && _zoomBase == 1)) return;
+    final card = _mode == _Mode.single || _mode == _Mode.batch;
+    final z = (_zoomBase * (card ? _cardZoom : 1.0)).clamp(_minZoom, _maxZoom);
     await c.setZoomLevel(z.toDouble()).catchError((Object _) {});
   }
 
@@ -586,7 +608,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   Future<void> _settleFocus(CameraController c) async {
     if (!Platform.isIOS) return;
     try {
-      await IosCardCamera.waitForFocus(c.description.name);
+      final settled = await IosCardCamera.waitForFocus(c.description.name);
+      final lens = await IosCardCamera.activeLens(c.description.name);
+      debugPrint('CardKeep shot: focus ${settled ? 'settled' : 'still moving'}, lens $lens');
     } catch (_) {
       // No answer from the lens: take the picture anyway.
     }
@@ -698,6 +722,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     _picking = true;
     final cam = _cam;
     _cam = null;
+    _stopShutterButtons();
     _live = null;
     await cam?.dispose();
     final List<XFile> files;
@@ -912,8 +937,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             _Mode.batch when _waitForClear => 'Got it. Next card',
             _ => 'Hold steady…',
           }
-        : Platform.isIOS && issues.first == QualityIssue.blurry
-        ? 'Move the phone back a little' // the main lens can't focus closer than ~20 cm
+        : Platform.isIOS && issues.first == QualityIssue.blurry && (_live?.metrics.sizeRatio ?? 0) > 0.8
+        ? 'Move the phone back a little' // so close the main lens can't focus (~20 cm)
         : issues.first.hint;
     final sweeping = _mode == _Mode.sweep;
     final sweepHint = _sweep.tracks.isEmpty

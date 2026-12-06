@@ -12,7 +12,15 @@ public class CardkeepAppleVisionPlugin: NSObject, FlutterPlugin {
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+    guard let args = call.arguments as? [String: Any] else {
+      result(FlutterError(code: "bad_args", message: "arguments are required", details: nil))
+      return
+    }
+    if call.method == "detectCard" {
+      detectCard(args, result: result)
+      return
+    }
+    guard let path = args["path"] as? String else {
       result(FlutterError(code: "bad_args", message: "path is required", details: nil))
       return
     }
@@ -36,6 +44,85 @@ public class CardkeepAppleVisionPlugin: NSObject, FlutterPlugin {
         }
       }
     }
+  }
+
+  // ------------------------------------------------------------ live card
+
+  /// Frames for the live outline run on their own queue, and only one at a
+  /// time: a frame that arrives while one is in Vision is answered empty, so a
+  /// slow frame never builds a queue behind the preview.
+  private let liveQueue = DispatchQueue(label: "cardkeep.apple_vision.live", qos: .userInteractive)
+  private var liveBusy = false
+  private lazy var documentRequest = VNDetectDocumentSegmentationRequest()
+  private lazy var rectangleRequest: VNDetectRectanglesRequest = {
+    let r = VNDetectRectanglesRequest()
+    r.minimumAspectRatio = 0.3 // cards are 0.55 to 0.64, either way up
+    r.maximumAspectRatio = 1.0
+    r.minimumSize = 0.15
+    r.maximumObservations = 4
+    r.quadratureTolerance = 20
+    r.minimumConfidence = 0.5
+    return r
+  }()
+
+  private func detectCard(_ args: [String: Any], result: @escaping FlutterResult) {
+    guard let data = args["bytes"] as? FlutterStandardTypedData,
+          let w = args["width"] as? Int, let h = args["height"] as? Int, w > 0, h > 0,
+          data.data.count >= w * h else {
+      result(FlutterError(code: "bad_args", message: "bytes, width and height are required", details: nil))
+      return
+    }
+    if liveBusy {
+      result(["busy": true])
+      return
+    }
+    liveBusy = true
+    let bytes = data.data
+    liveQueue.async { [self] in
+      let start = DispatchTime.now()
+      var out: [String: Any] = ["candidates": []]
+      if let image = Self.grayImage(bytes, w, h) {
+        out = findCard(image, w, h)
+      }
+      out["ms"] = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6
+      DispatchQueue.main.async {
+        self.liveBusy = false
+        result(out)
+      }
+    }
+  }
+
+  /// An upright greyscale preview frame as an image Vision reads.
+  private static func grayImage(_ bytes: Data, _ w: Int, _ h: Int) -> CGImage? {
+    guard let provider = CGDataProvider(data: bytes.prefix(w * h) as CFData) else { return nil }
+    return CGImage(
+      width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: w,
+      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+      provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+  }
+
+  /// The card's outline: Vision's document segmentation first (a learned
+  /// model: it finds the whole card through a blurry frame, a finger or a busy
+  /// table), then its rectangle detector. Corners are frame pixels, origin top
+  /// left; the caller checks which candidate is shaped like a card.
+  private func findCard(_ image: CGImage, _ w: Int, _ h: Int) -> [String: Any] {
+    let W = CGFloat(w), H = CGFloat(h)
+    func corners(_ o: VNRectangleObservation) -> [Double] {
+      [o.topLeft, o.topRight, o.bottomRight, o.bottomLeft].flatMap { [Double($0.x * W), Double((1 - $0.y) * H)] }
+    }
+    let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
+    var candidates: [[String: Any]] = []
+    if (try? handler.perform([documentRequest])) != nil {
+      for o in documentRequest.results ?? [] {
+        candidates.append(["corners": corners(o), "confidence": Double(o.confidence), "source": "document"])
+      }
+    }
+    if (try? handler.perform([rectangleRequest])) != nil {
+      for o in rectangleRequest.results ?? [] {
+        candidates.append(["corners": corners(o), "confidence": Double(o.confidence), "source": "rectangle"])
+      }
+    }
+    return ["candidates": candidates]
   }
 
   private struct VisionError: LocalizedError {

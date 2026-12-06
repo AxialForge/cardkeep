@@ -3,10 +3,12 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'card_detector.dart';
-import 'card_detector.dart' as cd show detect;
+import 'card_detector.dart' as cd show detect, measureCard;
+import 'geometry.dart';
 
 /// One isolate that stays up while the scanner is open and runs [detect] on
-/// each preview frame (One card, Batch, Pile). compute() started a new isolate
+/// each preview frame (One card, Batch, Pile), or, on iPhone, measures the
+/// outline Apple Vision found ([measure]). compute() started a new isolate
 /// for every frame, which cost more than the detection and capped the outline
 /// at a few updates a second; this is the same idea as [SweepDetectorWorker].
 class LiveDetectorWorker {
@@ -42,7 +44,14 @@ class LiveDetectorWorker {
   }
 
   /// Detects the card in [f]. The bytes are handed over, so [f] must not be used afterwards.
-  Future<Detection> detect(GrayFrame f) async {
+  /// [focus] also measures how sharp the card is (iPhone).
+  Future<Detection> detect(GrayFrame f, {bool focus = false}) => _run(f, null, focus);
+
+  /// Measures the card at [card] (found by Apple Vision) in [f], as [detect] would.
+  /// The bytes are handed over, so [f] must not be used afterwards.
+  Future<Detection> measure(GrayFrame f, Quad card, {bool focus = false}) => _run(f, card, focus);
+
+  Future<Detection> _run(GrayFrame f, Quad? card, bool focus) async {
     await start();
     final id = _nextId++;
     final c = _pending[id] = Completer<Detection>();
@@ -53,6 +62,8 @@ class LiveDetectorWorker {
       f.width,
       f.height,
       skin == null ? null : TransferableTypedData.fromList([skin]),
+      card == null ? null : [for (final p in card.corners) ...[p.x, p.y]],
+      focus,
     ));
     return c.future;
   }
@@ -74,11 +85,16 @@ class LiveDetectorWorker {
     final inbox = ReceivePort();
     reply.send(inbox.sendPort);
     inbox.listen((msg) {
-      final (id, data, w, h, skin) = msg as (int, TransferableTypedData, int, int, TransferableTypedData?);
+      final (id, data, w, h, skin, card, focus) =
+          msg as (int, TransferableTypedData, int, int, TransferableTypedData?, List<double>?, bool);
       try {
         final bytes = Uint8List.view(data.materialize().asUint8List().buffer);
         final skinBytes = skin == null ? null : Uint8List.view(skin.materialize().asUint8List().buffer);
-        reply.send((id, cd.detect(GrayFrame(bytes, w, h, skin: skinBytes)), null));
+        final frame = GrayFrame(bytes, w, h, skin: skinBytes);
+        final d = card == null
+            ? cd.detect(frame, focus: focus)
+            : cd.measureCard(frame, Quad([for (var i = 0; i < 8; i += 2) Pt(card[i], card[i + 1])]), focus: focus);
+        reply.send((id, d, null));
       } catch (e) {
         reply.send((id, null, '$e'));
       }

@@ -8,7 +8,7 @@ Pod::Spec.new do |s|
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.frameworks       = 'AVFoundation'
+  s.frameworks       = 'AVFoundation', 'AVKit'
   s.platform         = :ios, '15.5'
   s.swift_version    = '5.9'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
