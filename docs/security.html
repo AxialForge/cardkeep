@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · CardKeep for iPhone</title>
+<meta name="description" content="How CardKeep for iPhone protects your cards: three protection levels, how every card and photo is sealed, where the key lives, and exactly what leaves your phone.">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="images/icon.png" alt="">CardKeep</a>
+    <nav aria-label="Site">
+      <a href="./">Home</a>
+      <a href="features.html">Features</a>
+      <a href="how-to-scan.html">How to scan</a>
+      <a href="security.html" aria-current="page">Security</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap narrow doc">
+  <h1>Security</h1>
+  <p class="meta">How CardKeep for iPhone protects your cards, in plain words. Business cards hold other people's phone numbers and emails, so this matters.</p>
+
+  <div class="note">
+    <p><strong>The short version:</strong> cards are read on your iPhone. CardKeep has no account, no servers, no ads and no analytics, so we never receive your cards. When you set it up you choose one of three protection levels. At the two encrypted levels, nothing readable leaves your phone, not even to your own cloud. At <strong>No encryption</strong>, the copy in your cloud can be read by anyone who gets into that account.</p>
+  </div>
+
+  <ul class="toc">
+    <li><a href="#levels">The three protection levels</a></li>
+    <li><a href="#sealing">How cards are sealed</a></li>
+    <li><a href="#key">Where the key lives</a></li>
+    <li><a href="#recovery">Your recovery key</a></li>
+    <li><a href="#leaves">What leaves the phone</a></li>
+    <li><a href="#reading">Reading cards on the phone</a></li>
+    <li><a href="#widget">The My card widget</a></li>
+    <li><a href="#changing">Changing your level</a></li>
+    <li><a href="#other">Other protections</a></li>
+    <li><a href="#limits">What this doesn't protect against</a></li>
+  </ul>
+
+  <h2 id="levels">The three protection levels</h2>
+  <p>You pick one in the setup walkthrough (step 2, "How private?") and can change it any time in Settings → Privacy. Cards and photos are sealed the same way at every level. <strong>What changes is where the key lives.</strong></p>
+
+  <div class="grid">
+    <div class="card"><h3>Encrypted + Face ID <span class="pill">Most private</span></h3><p>Cards are sealed. The key opens only with Face ID or your passcode, on this iPhone only. CardKeep locks itself when you leave it. You write down a recovery key: it's how your cards open on a new iPhone.</p></div>
+    <div class="card"><h3>Encrypted <span class="pill">Easiest encrypted</span></h3><p>Sealed the same way, but CardKeep opens straight to your cards. iCloud Keychain carries the key to a new iPhone on your Apple Account. Anyone using your unlocked phone can see your cards.</p></div>
+    <div class="card"><h3>No encryption <span class="pill warn">Simplest</span></h3><p>Nothing to remember. The key travels openly next to the cards, so anyone who gets into your iCloud or Google account could read them. Fine for store and loyalty cards. Think twice for clients' details.</p></div>
+  </div>
+
+  <div class="scroll">
+  <table>
+    <tr><th></th><th>Encrypted + Face ID</th><th>Encrypted</th><th>No encryption</th></tr>
+    <tr><th>Where the key lives</th><td>This iPhone only, behind Face ID or the passcode</td><td>This iPhone, plus iCloud Keychain</td><td>Openly, beside the cards, on the phone and in your cloud</td></tr>
+    <tr><th>Opening CardKeep</th><td>Face ID or passcode</td><td>Straight in</td><td>Straight in</td></tr>
+    <tr><th>Locks itself</th><td>Yes: immediately, or after 1, 5 or 15 minutes away</td><td>No</td><td>No</td></tr>
+    <tr><th>On a new iPhone</th><td>Recovery key (or sync passphrase)</td><td>Automatic through iCloud Keychain, or the recovery key</td><td>Automatic</td></tr>
+    <tr><th>What Apple and Google can read</th><td>Nothing</td><td>Nothing</td><td>Everything, if they, or anyone who gets into the account, look</td></tr>
+  </table>
+  </div>
+  <p>Encrypted + Face ID needs a passcode set on the iPhone. Without one, there's no Face ID to lock with, and CardKeep tells you so.</p>
+
+  <h2 id="sealing">How cards are sealed</h2>
+  <ul class="plain">
+    <li><strong>Every card, photo and logo is sealed on its own</strong> with ChaCha20-Poly1305 (Apple's CryptoKit calls it ChaChaPoly). It's a modern cipher that both hides the contents and detects any change to them.</li>
+    <li><strong>Each record gets its own random 256-bit key.</strong> That key is sealed with your library's cards key and stored alongside the record.</li>
+    <li><strong>Each sealed box is tied to its record.</strong> A box made for one card can't be swapped in as another, or opened as something else.</li>
+    <li><strong>One storage format.</strong> There's no separate plain copy. Even at No encryption, records are sealed the same way; the difference is that the key sits openly beside them.</li>
+  </ul>
+
+  <h2 id="key">Where the key lives</h2>
+  <p>The cards key is a random 256-bit key made on your iPhone when you set CardKeep up.</p>
+  <ul class="plain">
+    <li><strong>Encrypted + Face ID.</strong> The key is in the iPhone's Keychain, marked "this device only", with an access control. The Secure Enclave won't hand it over without a fresh Face ID match or your passcode. That's a real gate on the key, not just a yes or no from the app. It never goes into an iCloud or computer backup.</li>
+    <li><strong>Encrypted.</strong> The key is in the Keychain, "this device only", and opens without a prompt once the phone has been unlocked after starting up. A second copy goes into iCloud Keychain, which Apple encrypts end to end, so Apple can't read it, and Google never sees it. If iCloud Keychain is off, Settings warns you that the recovery key is the only way in on a new iPhone.</li>
+    <li><strong>No encryption.</strong> The key is kept openly in the library's keyring, next to the cards, both on the phone and in your cloud.</li>
+  </ul>
+  <p>The key is held in memory only while CardKeep is running. At the Face ID level, locking CardKeep (by hand, or after the time you chose) drops the key, the cards and the pictures from memory until you unlock again.</p>
+  <p>A key that arrives from outside the phone, from iCloud Keychain or a synced keyring, is trusted only after it opens a sealed check value made with the real key. A key planted in a synced file can't switch off your lock or open your cards.</p>
+
+  <h2 id="recovery">Your recovery key</h2>
+  <ul class="plain">
+    <li>It's 25 characters in five groups of five, for example <code>XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</code>. It uses 32 symbols and leaves out look-alikes such as 0 and O, or 1 and I. That's about 125 bits: too many to guess.</li>
+    <li>At <strong>Encrypted + Face ID</strong> you must confirm you've written it down before CardKeep opens. It's the only way into your cards on a new iPhone, or if Face ID and your passcode are reset.</li>
+    <li>At <strong>Encrypted</strong> it's a spare way in, for when iCloud Keychain is off. You can skip it at setup and make one later.</li>
+    <li>Write it on paper and keep it with your important documents. Don't screenshot it or keep it in Notes.</li>
+    <li><strong>CardKeep can't recover it for you.</strong> No one else has a copy.</li>
+    <li>Settings → Privacy → <span class="ui">Make a new recovery key</span> replaces it. The old one stops working on every device once the change syncs. Do this if you think someone saw it.</li>
+    <li>An optional <strong>sync passphrase</strong> (at least 10 characters, a short sentence works well) is a second way to open your cards on a new iPhone.</li>
+  </ul>
+  <p>In your cloud, the cards key is stored only sealed under the recovery key (and under the passphrase, if you set one). Without one of those, that copy is useless. A passphrase is stretched with PBKDF2 to slow down guessing.</p>
+
+  <h2 id="leaves">What leaves the phone</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>What</th><th>Where it goes</th><th>Readable there?</th></tr>
+    <tr><td>Cards, photos and logos</td><td>Your own iCloud and/or your own Google Drive, only if you switch sync on</td><td>Encrypted levels: <strong>no</strong>, sealed files only.<br>No encryption: <strong>yes</strong>, the key travels with them.</td></tr>
+    <tr><td>The keyring (how to get the key back on a new iPhone)</td><td>Same cloud, with the cards</td><td>Encrypted levels: no, the key is sealed under your recovery key or passphrase.<br>No encryption: yes, the key is in it openly.</td></tr>
+    <tr><td>The cards key at the Encrypted level</td><td>iCloud Keychain</td><td>No. Apple encrypts iCloud Keychain end to end.</td></tr>
+    <tr><td>Anything at all</td><td>CardKeep or AxialForge</td><td>Nothing is sent. There's no CardKeep server.</td></tr>
+    <tr><td>Analytics, crash reports, ads</td><td>Nowhere</td><td>CardKeep contains none.</td></tr>
+  </table>
+  </div>
+  <ul class="plain">
+    <li><strong>iCloud</strong> uses the private database in your own iCloud account. Nothing to sign in to.</li>
+    <li><strong>Google Drive</strong> signs in through Google's own page. CardKeep asks only for its own hidden app folder in your Drive, so it can't see or change your other files.</li>
+    <li><strong>What your cloud can still see,</strong> even at the encrypted levels: that you use CardKeep, how many files it stores, their sizes, and when they change. Not what's in them.</li>
+    <li><strong>Links you tap</strong> (a website, a map, a social profile) open in Safari, Maps or that app, like a link anywhere else. CardKeep doesn't fetch anything by itself.</li>
+    <li><strong>Only this iPhone:</strong> with no cloud switched on, nothing leaves the phone at all. If the phone is lost or reset, the cards go with it, unless you've made a backup file.</li>
+  </ul>
+  <div class="note warn">
+    <p><strong>At No encryption, said plainly:</strong> your cards are stored openly, here and in your cloud. Anyone who gets into that iCloud or Google account could read every card and photo. Every screen in CardKeep that talks about the cloud says this at that level. You can turn encryption on at any time.</p>
+  </div>
+
+  <h2 id="reading">Reading cards on the phone</h2>
+  <ul class="plain">
+    <li><strong>Text is read with Apple's Vision, on the iPhone.</strong> Card images and text are never sent anywhere to be read.</li>
+    <li><strong>Apple Intelligence, if you use it, runs only on the iPhone.</strong> CardKeep uses Apple's on-device model only, never Private Cloud Compute. It fills only empty boxes, only with text printed on the card, and marks them for you to check. You can switch it off in Settings → Scanning.</li>
+    <li><strong>Logos</strong> are cut out on the phone and sealed like photos.</li>
+    <li><strong>What the reader learns from your fixes</strong> (business names for web addresses, job titles, phone labels, lines that aren't a name) is sealed in one file with your cards key, kept on this iPhone only, and never synced or logged. Settings → Scanning → <span class="ui">Forget them</span> erases it.</li>
+    <li><strong>NFC tap cards and QR codes</strong> are read on the phone. A link on a tap card is saved, not opened.</li>
+    <li><strong>Photos you choose</strong> come through Apple's photo picker, so CardKeep sees only the photos you pick.</li>
+  </ul>
+
+  <h2 id="widget">The My card widget</h2>
+  <p>A Home Screen widget can't open your encrypted store, so to show your QR code without opening CardKeep, a copy of <strong>your own card only</strong> is kept in the space CardKeep shares with its widgets. That copy is not encrypted by CardKeep (iOS still protects the phone's storage). No one else's card is ever copied there.</p>
+  <p>The option is on when you set up My card. To remove the copy, open My card and switch off <span class="ui">Show on the Home Screen widget</span>. The Scan widget and Control Center buttons hold no card data at all.</p>
+
+  <h2 id="changing">Changing your level</h2>
+  <p>Settings → Privacy. CardKeep asks for Face ID or your passcode first, and tells you what will happen before it does it.</p>
+  <ul class="plain">
+    <li><strong>Turning encryption on</strong> after it was off seals everything again under a new key, because the old key was readable. The new library is built beside the old one and swapped in at the end, so closing the app halfway never leaves a mix. The cloud copies are erased and replaced. Other iPhones sharing these cards need to restore them again.</li>
+    <li><strong>Turning encryption off</strong> puts the key openly in the keyring. CardKeep warns you first.</li>
+    <li><strong>Between Encrypted and Encrypted + Face ID</strong> the key stays the same. Moving to Face ID gives you a new recovery key to write down.</li>
+  </ul>
+
+  <h2 id="other">Other protections</h2>
+  <ul class="plain">
+    <li><strong>App switcher cover.</strong> At every level, the app switcher shows a CardKeep cover, not your cards.</li>
+    <li><strong>Lock now.</strong> At the Face ID level, the side menu has Lock now.</li>
+    <li><strong>Files on the phone</strong> use iOS's strongest file protection, so they can't be read while the iPhone is locked. They're left out of iCloud and computer backups of the iPhone on purpose; your cloud sync or a backup file is your copy.</li>
+    <li><strong>Face ID or passcode before sensitive steps:</strong> exporting, making a backup, changing the protection level, and making a new recovery key.</li>
+    <li><strong>Backup files</strong> are sealed at the encrypted levels. They open with this iPhone's key, your recovery key or sync passphrase. At No encryption the backup file isn't encrypted.</li>
+    <li><strong>Exports are plain files.</strong> A contacts file or spreadsheet is made only when you ask, in a temporary place, and removed when the share sheet closes. Once you send or save it, it's as readable as any file.</li>
+    <li><strong>Reminders never name anyone.</strong> They say "You have a follow-up due", so nothing personal shows on the lock screen.</li>
+    <li><strong>Spreadsheet safety.</strong> A CSV export guards against cells that a spreadsheet would run as a formula.</li>
+    <li><strong>No logs of your cards.</strong> CardKeep doesn't write card details, file names or keys to any log.</li>
+  </ul>
+
+  <h2 id="limits">What this doesn't protect against</h2>
+  <ul class="plain">
+    <li><strong>Someone using your unlocked iPhone</strong> at the Encrypted or No encryption level can open CardKeep and see your cards. Choose Encrypted + Face ID if that matters.</li>
+    <li><strong>Screenshots.</strong> iOS doesn't let apps block them.</li>
+    <li><strong>A lost recovery key</strong> at the Face ID level, together with a new iPhone or a reset passcode, means your cards can't be opened. That's by design: no one else holds a key.</li>
+    <li><strong>Your cloud account itself.</strong> At No encryption, its security is your cards' security. Use a strong password and two-factor sign-in for iCloud and Google either way.</li>
+    <li><strong>Files you export or share</strong> leave CardKeep's protection.</li>
+  </ul>
+
+  <p>Questions or a security concern? See the <a href="support.html">support page</a>. The <a href="privacy.html">privacy policy</a> covers what CardKeep stores and why.</p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    CardKeep is made by AxialForge. &nbsp;·&nbsp; <a href="features.html">Features</a> &nbsp;·&nbsp; <a href="how-to-scan.html">How to scan</a> &nbsp;·&nbsp; <a href="security.html">Security</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy policy</a> &nbsp;·&nbsp; <a href="support.html">Support</a>
+    <br>This site sets no cookies and uses no trackers or outside fonts.
+  </div>
+</footer>
+
+</body>
+</html>
